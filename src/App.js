@@ -1,15 +1,19 @@
 import { useState, useEffect, useRef } from "react";
 
-// Slots 0–6 retain the original storage positions. New chakras use slots 7–10.
-// Display order is anatomical; never use the display index to read saved evaluations.
+// Slots retain the original storage positions; new entries use slots 11–14.
+// Display order must never be used as the index for stored evaluations.
 const CHAKRAS = [
-  { slot: 0, name: "Coronario", loc: "Corona de la cabeza" },
-  { slot: 7, name: "Frontal", loc: "Centro de la frente" },
+  { slot: 0, name: "Corona", loc: "Corona de la cabeza" },
+  { slot: 7, name: "Frente", loc: "Centro de la frente" },
   { slot: 1, name: "Ajna", loc: "Entrecejo" },
-  { slot: 2, name: "Laríngeo", loc: "Garganta" },
-  { slot: 3, name: "Cardíaco", loc: "Pecho y espalda (anterior y posterior)" },
-  { slot: 4, name: "Plexo solar", loc: "Parte superior del abdomen y espalda" },
-  { slot: 8, name: "Esplénico (bazo)", loc: "Costado izquierdo (anterior y posterior)" },
+  { slot: 2, name: "Garganta", loc: "Garganta" },
+  { slot: 11, name: "Sec. garganta", loc: "Base de la garganta" },
+  { slot: 3, name: "Corazón delantero", loc: "Centro del pecho" },
+  { slot: 12, name: "Corazón posterior", loc: "Espalda alta, a la altura del corazón" },
+  { slot: 4, name: "Plexo delantero", loc: "Parte superior del abdomen" },
+  { slot: 13, name: "Plexo posterior", loc: "Espalda, a la altura del plexo solar" },
+  { slot: 8, name: "Bazo delantero", loc: "Costado izquierdo, parte anterior" },
+  { slot: 14, name: "Bazo posterior", loc: "Costado izquierdo, parte posterior" },
   { slot: 5, name: "Ombligo", loc: "Ombligo" },
   { slot: 9, name: "Meng Mein", loc: "Espalda baja, a la altura del ombligo" },
   { slot: 10, name: "Sexual", loc: "Zona púbica" },
@@ -17,7 +21,7 @@ const CHAKRAS = [
 ];
 
 const defaultChakra = () => ({ cong: "", activ: "" });
-// Expand older seven-chakra records without changing any saved values.
+// Expand older seven- or eleven-chakra records without changing any saved values.
 const normalizarChakras = (chakras) => {
   const anteriores = Array.isArray(chakras) ? chakras : [];
   return Array.from({ length: Math.max(CHAKRAS.length, anteriores.length) },

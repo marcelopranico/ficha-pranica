@@ -20,14 +20,76 @@ const CHAKRAS = [
   { slot: 6, name: "Básico", loc: "Base de la columna" },
 ];
 
-const defaultChakra = () => ({ cong: "", activ: "" });
+const MAL_GROUPS = [
+  {
+    "title": "Ansiedad y estado de ánimo",
+    "options": [
+      "Ansiedad o angustia",
+      "Estrés o sobrecarga",
+      "Ánimo depresivo o tristeza",
+      "Ataques de pánico",
+      "Ansiedad social o fobias",
+      "Cambios bruscos del ánimo"
+    ]
+  },
+  {
+    "title": "Vínculos y regulación emocional",
+    "options": [
+      "Conflictos familiares",
+      "Conflictos de pareja",
+      "Dificultades en relaciones interpersonales",
+      "Baja autoestima o inseguridad",
+      "Soledad o aislamiento",
+      "Dificultad de regulación emocional o rabia",
+      "Duelo o pérdida"
+    ]
+  },
+  {
+    "title": "Experiencias y funcionamiento",
+    "options": [
+      "Malestar asociado a trauma",
+      "Dificultades de adaptación",
+      "Alteraciones del sueño",
+      "Dificultades de concentración o atención",
+      "Dificultades con la alimentación o imagen corporal",
+      "Pensamientos obsesivos o compulsiones",
+      "Problemas de consumo de alcohol u otras sustancias"
+    ]
+  },
+  {
+    "title": "Experiencia referida (opción adicional)",
+    "options": [
+      "Sensación de ataque psíquico (referida)"
+    ]
+  }
+];
+const IMPACTOS = ["Sueño","Concentración","Trabajo o estudios","Relaciones","Vida familiar","Motivación","Rutina cotidiana","Autocuidado","Otro"];
+const esPsicologica = s => s?.tipoFicha === "psicologica";
+const tipoLabel = s => esPsicologica(s) ? "Dolencias psicológicas" : "Dolencias físicas";
+const escalaValida = v => v !== "" && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 10;
+const escalaTexto = v => escalaValida(v) ? String(v) : "—";
+const defaultChakra = () => ({ cong: "", activ: "", infoNegativa: "", cordones: "", tipoInfo: "", otroTipo: "" });
 // Expand older seven- or eleven-chakra records without changing any saved values.
 const normalizarChakras = (chakras) => {
   const anteriores = Array.isArray(chakras) ? chakras : [];
   return Array.from({ length: Math.max(CHAKRAS.length, anteriores.length) },
     (_, slot) => ({ ...defaultChakra(), ...(anteriores[slot] || {}) }));
 };
-const defaultSesion = () => ({
+const defaultSesion = (tipoFicha = "fisica") => ({
+  tipoFicha,
+  motivo: "",
+  malestares: [],
+  otroMalestar: "",
+  frecuencia: "",
+  impactos: [],
+  sensaciones: "",
+  recursos: "",
+  apoyoProfesional: "",
+  derivacion: "",
+  consentimiento: false,
+  estadoFinal: "",
+  cambiosPercibidos: "",
+  seguimiento: "",
   id: Date.now(),
   fecha: new Date().toLocaleDateString("es-CL"),
   numero: 1,
@@ -35,7 +97,7 @@ const defaultSesion = () => ({
   ubicacion: "",
   tiempo: "",
   tipo: "",
-  intensidadPre: 5,
+  intensidadPre: tipoFicha === "psicologica" ? "" : 5,
   empeora: "",
   alivia: "",
   diagnostico: "",
@@ -49,11 +111,21 @@ const defaultSesion = () => ({
   protocolo: "",
   zonas: "",
   observaciones: "",
-  intensidadPost: 3,
+  intensidadPost: tipoFicha === "psicologica" ? "" : 3,
   proximaSesion: "",
   indicaciones: "",
 });
 
+const normalizarSesion = s => ({
+  ...defaultSesion(esPsicologica(s) ? "psicologica" : "fisica"),
+  ...s,
+  tipoFicha: esPsicologica(s) ? "psicologica" : "fisica",
+  chakras: normalizarChakras(s.chakras),
+  tratamientos: Array.isArray(s.tratamientos) ? s.tratamientos : [],
+  marcasCuerpo: Array.isArray(s.marcasCuerpo) ? s.marcasCuerpo : [],
+  malestares: Array.isArray(s.malestares) ? s.malestares : [],
+  impactos: Array.isArray(s.impactos) ? s.impactos : [],
+});
 const defaultConsultante = (nombre) => ({
   id: Date.now(),
   nombre,
@@ -75,7 +147,7 @@ const MARCA_COLORS = ["#e74c3c","#e67e22","#3498db","#9b59b6","#1abc9c"];
 const MARCA_LABELS = ["Dolor","Tensión","Trabajo pránico","Bloqueo","Mejora"];
 
 const S = {
-  input: { width:"100%", fontSize:15, padding:"7px 10px", border:"0.5px solid #ccc", borderRadius:8, background:"transparent", color:"inherit", fontFamily:"inherit" },
+  input: { width:"100%", boxSizing:"border-box", minWidth:0, fontSize:15, padding:"7px 10px", border:"0.5px solid #ccc", borderRadius:8, background:"transparent", color:"inherit", fontFamily:"inherit" },
   label: { display:"block", fontSize:15, fontWeight:500, marginBottom:4 },
   hint: { fontSize:13, color:"#888", marginBottom:4 },
   sectionHead: { fontSize:13, fontWeight:500, color:"#888", textTransform:"uppercase", letterSpacing:"0.06em", margin:"24px 0 12px", paddingBottom:6, borderBottom:"0.5px solid #ddd" },
@@ -98,7 +170,7 @@ const Txt = ({ value, onChange, placeholder }) => (
 const Sel = ({ value, onChange, children }) => (
   <select value={value} onChange={e=>onChange(e.target.value)} style={S.input}>{children}</select>
 );
-const Row2 = ({ children }) => <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>{children}</div>;
+const Row2 = ({ children }) => <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))", gap:12 }}>{children}</div>;
 const SHead = ({ children }) => <div style={S.sectionHead}>{children}</div>;
 const Pill = ({ label, type }) => (
   <span style={{ display:"inline-block", fontSize:13, padding:"2px 8px", borderRadius:20, fontWeight:500, marginLeft:4,
@@ -156,6 +228,56 @@ const ChakraTable = ({ chakras, onChange, mode }) => {
   );
 };
 
+const SelectOptions = ({ value, onChange, options, label }) => (
+  <select aria-label={label} value={value ?? ""} onChange={e=>onChange(e.target.value)} style={S.input}>
+    <option value="">Seleccionar</option>{options.map(o=><option key={o} value={o}>{o}</option>)}
+  </select>
+);
+const EscalaEmocional = ({ value, onChange, label }) => (
+  <select aria-label={label} value={value ?? ""} onChange={e=>onChange(e.target.value===""?"":Number(e.target.value))} style={S.input}>
+    <option value="">Sin evaluar</option>{Array.from({length:11},(_,i)=><option key={i} value={i}>{i}{i===0?" — Sin malestar":i===10?" — Máximo malestar percibido":""}</option>)}
+  </select>
+);
+const CheckList = ({ items, values, onChange }) => <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,235px),1fr))",gap:8}}>
+  {items.map(o=><label key={o} style={{display:"flex",alignItems:"flex-start",gap:7,fontSize:15}}><input type="checkbox" checked={values.includes(o)} onChange={e=>onChange(e.target.checked?[...values,o]:values.filter(x=>x!==o))}/>{o}</label>)}
+</div>;
+const TipoEmocion = ({ value, onChange, label }) => <select aria-label={label} value={value||""} onChange={e=>onChange(e.target.value)} style={{...S.input,fontSize:14,padding:"7px 5px"}}>
+  <option value="">Seleccionar</option>{MAL_GROUPS.map(g=><optgroup key={g.title} label={g.title}>{g.options.map(o=><option key={o}>{o}</option>)}</optgroup>)}<option>Otro (especificar)</option>
+</select>;
+const ChakraEmocional = ({chakras,onChange}) => {
+  const set = (slot,key,val) => {const a=normalizarChakras(chakras);a[slot]={...a[slot],[key]:val};onChange(a)};
+  return <div className="eval-wrap"><style>{`
+    .eval-wrap{overflow-x:auto}.eval-emocional{width:100%;min-width:680px;border-collapse:collapse;font-size:14px}
+    .eval-emocional th,.eval-emocional td{padding:9px 6px;border-bottom:1px solid #eee;vertical-align:top;text-align:left}
+    .eval-emocional th{font-size:13px;color:#777}.eval-emocional th:first-child{width:22%}.eval-emocional th:nth-child(2){width:15%}.eval-emocional th:nth-child(3){width:17%}.eval-emocional th:nth-child(4){width:26%}.eval-emocional th:nth-child(5){width:20%}
+    @media(max-width:720px){.eval-emocional{min-width:0;display:block}.eval-emocional thead{display:none}.eval-emocional tbody{display:block}.eval-emocional tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px;margin-bottom:12px;border:1px solid #ddd;border-radius:10px}.eval-emocional td{display:block;border:none;padding:0;min-width:0}.eval-emocional td:first-child{grid-column:1/-1}.eval-emocional td:not(:first-child):before{content:attr(data-label);display:block;font-size:13px;color:#666;margin-bottom:5px}}
+  `}</style><table className="eval-emocional"><thead><tr><th>Chakra</th><th>% info negativa</th><th>Cordones (Sí/No)</th><th>Tipo</th><th>Activación</th></tr></thead><tbody>
+  {CHAKRAS.map(ch=>{const a=chakras[ch.slot]||defaultChakra();return <tr key={ch.slot}>
+    <td><strong>{ch.name}</strong><div style={{fontSize:13,color:"#888"}}>{ch.loc}</div></td>
+    <td data-label="% info negativa"><input aria-label={ch.name+": % info negativa"} type="number" min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" value={a.infoNegativa??""} onChange={e=>{const v=e.target.value;if(v===""||(Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=100))set(ch.slot,"infoNegativa",v)}} style={{...S.input,padding:"7px 5px"}}/></td>
+    <td data-label="Cordones"><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{["Sí","No"].map(o=><label key={o} style={{whiteSpace:"nowrap"}}><input type="radio" name={"cordones-"+ch.slot} aria-label={ch.name+": cordones "+o} checked={a.cordones===o} onChange={()=>set(ch.slot,"cordones",o)}/>{o}</label>)}</div></td>
+    <td data-label="Tipo"><TipoEmocion label={ch.name+": tipo"} value={a.tipoInfo} onChange={v=>set(ch.slot,"tipoInfo",v)}/>{a.tipoInfo==="Otro (especificar)"&&<input aria-label={ch.name+": otro tipo"} placeholder="Especificar" value={a.otroTipo??""} onChange={e=>set(ch.slot,"otroTipo",e.target.value)} style={{...S.input,marginTop:5}}/>}</td>
+    <td data-label="Activación"><select aria-label={ch.name+": activación"} value={a.activ} onChange={e=>set(ch.slot,"activ",e.target.value)} style={{...S.input,fontSize:14,padding:"7px 5px"}}><option value="">Seleccionar</option><option value="sobreactivado">Sobreactivado</option><option value="normal">Normal</option><option value="inhibido">Inhibido</option></select></td>
+  </tr>})}</tbody></table></div>;
+};
+const EmocionalCampos = ({s,up}) => <><div style={{background:"#f5f5f5",borderRadius:8,padding:12,fontSize:13,lineHeight:1.5}}>Registro complementario, no diagnóstico clínico. Las experiencias referidas por el consultante se registran sin confirmar su origen o causa.</div>
+  <SHead>Motivo de consulta</SHead>
+  <Field label="¿Qué te trae a esta sesión?"><Txt value={s.motivo} onChange={v=>up("motivo",v)}/></Field>
+  <Field label="Malestares o emociones predominantes">{MAL_GROUPS.map(g=><div key={g.title} style={{margin:"12px 0"}}><div style={{fontSize:14,fontWeight:500,color:"#666",marginBottom:5}}>{g.title}</div><CheckList items={g.options} values={s.malestares} onChange={v=>up("malestares",v)}/></div>)}<CheckList items={["Otro (especificar)"]} values={s.malestares} onChange={v=>up("malestares",v)}/>{s.malestares.includes("Otro (especificar)")&&<Inp value={s.otroMalestar} onChange={v=>up("otroMalestar",v)} placeholder="Otro malestar o emoción"/>}</Field>
+  <Row2><Field label="¿Desde cuándo?"><SelectOptions value={s.tiempo} onChange={v=>up("tiempo",v)} options={["Menos de 1 semana","1 a 4 semanas","1 a 3 meses","3 a 6 meses","6 meses a 1 año","Más de 1 año"]}/></Field><Field label="Frecuencia"><SelectOptions value={s.frecuencia} onChange={v=>up("frecuencia",v)} options={["Ocasional","Varias veces por semana","Diariamente","Casi todo el tiempo","Variable"]}/></Field></Row2>
+  <Field label="Intensidad del malestar antes de la sesión (0–10)"><EscalaEmocional label="Intensidad del malestar antes de la sesión" value={s.intensidadPre} onChange={v=>up("intensidadPre",v)}/></Field>
+  <SHead>Contexto y repercusión</SHead>
+  <Field label="¿Qué situaciones lo gatillan o intensifican?"><Txt value={s.empeora} onChange={v=>up("empeora",v)}/></Field>
+  <Field label="¿Qué te ayuda a sentirte mejor?"><Txt value={s.alivia} onChange={v=>up("alivia",v)}/></Field>
+  <Field label="Ámbitos afectados"><CheckList items={IMPACTOS} values={s.impactos} onChange={v=>up("impactos",v)}/></Field>
+  <Field label="Sensaciones físicas asociadas"><Txt value={s.sensaciones} onChange={v=>up("sensaciones",v)} placeholder="Ej.: nudo en la garganta, opresión en pecho, tensión"/></Field>
+  <Field label="Recursos personales y red de apoyo"><Txt value={s.recursos} onChange={v=>up("recursos",v)}/></Field>
+  <SHead>Antecedentes y apoyo profesional</SHead>
+  <Field label="¿Recibe apoyo psicológico o psiquiátrico?"><SelectOptions value={s.apoyoProfesional} onChange={v=>up("apoyoProfesional",v)} options={["Sí","No","Prefiere no responder"]}/></Field>
+  <Field label="Antecedentes o diagnóstico informado por un profesional (opcional)"><Txt value={s.diagnostico} onChange={v=>up("diagnostico",v)}/></Field>
+  <Field label="Medicamentos o tratamientos actuales (si desea informarlos)"><Txt value={s.medicamentos} onChange={v=>up("medicamentos",v)}/></Field>
+  <Field label="Observaciones relevantes o necesidad de derivación"><Txt value={s.derivacion} onChange={v=>up("derivacion",v)}/></Field>
+</>;
 const BodyMap = ({ marcas, onChange }) => {
   const canvasRef = useRef(null);
   const [colorIdx, setColorIdx] = useState(0);
@@ -221,20 +343,20 @@ const BodyMap = ({ marcas, onChange }) => {
   );
 };
 
-const Evolucion = ({ sesiones }) => {
+const Evolucion = ({ sesiones, etiqueta = "Dolor" }) => {
   if (sesiones.length<2) return <p style={{ fontSize:15,color:"#888",padding:"12px 0" }}>Se necesitan al menos 2 sesiones para ver evolución.</p>;
   return (
     <table style={{ width:"100%",borderCollapse:"collapse",fontSize:15 }}>
-      <thead><tr>{["Sesión","Dolor pre","Dolor post","Diferencia"].map(h=>(
+      <thead><tr>{["Sesión",etiqueta+" pre",etiqueta+" post","Diferencia"].map(h=>(
         <th key={h} style={{ textAlign:h==="Sesión"?"left":"center",padding:"6px 8px",fontSize:13,color:"#888",borderBottom:"0.5px solid #ddd" }}>{h}</th>
       ))}</tr></thead>
-      <tbody>{sesiones.map((s,i)=>{ const diff=s.intensidadPre-s.intensidadPost; return (
+      <tbody>{sesiones.map((s,i)=>{ const diff=escalaValida(s.intensidadPre)&&escalaValida(s.intensidadPost)?Number(s.intensidadPre)-Number(s.intensidadPost):null; return (
         <tr key={i}>
           <td style={{ padding:"8px",borderBottom:"0.5px solid #eee" }}>#{s.numero} · {s.fecha}</td>
-          <td style={{ textAlign:"center",padding:"8px",borderBottom:"0.5px solid #eee" }}>{s.intensidadPre}</td>
-          <td style={{ textAlign:"center",padding:"8px",borderBottom:"0.5px solid #eee" }}>{s.intensidadPost}</td>
+          <td style={{ textAlign:"center",padding:"8px",borderBottom:"0.5px solid #eee" }}>{escalaTexto(s.intensidadPre)}</td>
+          <td style={{ textAlign:"center",padding:"8px",borderBottom:"0.5px solid #eee" }}>{escalaTexto(s.intensidadPost)}</td>
           <td style={{ textAlign:"center",padding:"8px",borderBottom:"0.5px solid #eee",fontWeight:500,color:diff>0?"#3B6D11":diff<0?"#993C1D":"#888" }}>
-            {diff>0?`−${diff}`:diff<0?`+${Math.abs(diff)}`:"="}
+            {diff===null?"—":diff>0?`−${diff}`:diff<0?`+${Math.abs(diff)}`:"="}
           </td>
         </tr>
       ); })}</tbody>
@@ -242,76 +364,111 @@ const Evolucion = ({ sesiones }) => {
   );
 };
 
+const htmlEsc = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const pdfValor = v => htmlEsc(Array.isArray(v)?v.join(", "):v === true?"Sí":v === false?"No":v === "" || v == null?"—":v);
+const pdfCampo = (k,v) => `<div class="campo"><label>${htmlEsc(k)}</label><p>${pdfValor(v)}</p></div>`;
+const pdfGrupo = (k,campos) => `<h2>${htmlEsc(k)}</h2><div class="campos">${campos.map(([a,b])=>pdfCampo(a,b)).join("")}</div>`;
 const exportarPDF = (consultante, sesion) => {
-  const chakraRow = (ch) => `<tr><td>${ch.name}</td><td>${sesion.chakras?.[ch.slot]?.cong||"—"}</td><td>${sesion.chakras?.[ch.slot]?.activ||"—"}</td></tr>`;
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ficha · ${consultante.nombre}</title>
-  <style>body{font-family:Arial,sans-serif;font-size:14px;color:#222;padding:24px;max-width:700px;margin:auto}
-  h1{font-size:20px;margin-bottom:2px}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}
-  .meta{font-size:13px;color:#666;margin-bottom:16px}table{width:100%;border-collapse:collapse;margin-bottom:12px}
-  th,td{padding:5px 8px;border:0.5px solid #ddd;font-size:13px;text-align:left}th{background:#f5f5f5;font-weight:600}
-  .row{display:flex;gap:16px;margin-bottom:8px}.col{flex:1}label{font-size:12px;color:#888;display:block}
-  p{margin:2px 0 8px;font-size:14px}@media print{body{padding:8px}}</style></head><body>
-  <h1>Ficha de sesión — sanación pránica</h1>
-  <div class="meta">Consultante: <strong>${consultante.nombre}</strong> · Sesión #${sesion.numero} · ${sesion.fecha} · Terapeuta: ${sesion.terapeuta||"—"}</div>
-  <h2>Datos personales</h2>
-  <div class="row"><div class="col"><label>Edad</label><p>${consultante.edad||"—"}</p></div><div class="col"><label>WhatsApp</label><p>${consultante.wsp||"—"}</p></div><div class="col"><label>Ciudad</label><p>${consultante.ciudad||"—"}</p></div></div>
-  <h2>El dolor</h2>
-  <div class="row"><div class="col"><label>Ubicación</label><p>${sesion.ubicacion||"—"}</p></div><div class="col"><label>Duración</label><p>${sesion.tiempo||"—"}</p></div><div class="col"><label>Tipo</label><p>${sesion.tipo||"—"}</p></div></div>
-  <div class="row"><div class="col"><label>Intensidad pre</label><p>${sesion.intensidadPre}/10</p></div><div class="col"><label>Empeora con</label><p>${sesion.empeora||"—"}</p></div><div class="col"><label>Alivia con</label><p>${sesion.alivia||"—"}</p></div></div>
-  <h2>Antecedentes</h2>
-  <div class="row"><div class="col"><label>Diagnóstico</label><p>${sesion.diagnostico||"—"}</p></div><div class="col"><label>Medicamentos</label><p>${sesion.medicamentos||"—"}</p></div></div>
-  <label>Tratamientos previos</label><p>${sesion.tratamientos.join(", ")||"—"}</p>
-  <h2>Evaluación de chakras</h2>
-  <table><thead><tr><th>Chakra</th><th>Cong./Normal/Deb.</th><th>Sobre./Normal/Inh.</th></tr></thead>
-  <tbody>${CHAKRAS.map(ch=>chakraRow(ch)).join("")}</tbody></table>
-  <h2>Observaciones del terapeuta</h2>
-  <div class="row"><div class="col"><label>Protocolo</label><p>${sesion.protocolo||"—"}</p></div><div class="col"><label>Zonas intervenidas</label><p>${sesion.zonas||"—"}</p></div></div>
-  <label>Observaciones</label><p>${sesion.observaciones||"—"}</p>
-  <div class="row"><div class="col"><label>Intensidad post</label><p>${sesion.intensidadPost}/10</p></div><div class="col"><label>Próxima sesión</label><p>${sesion.proximaSesion||"—"}</p></div></div>
-  <label>Indicaciones</label><p>${sesion.indicaciones||"—"}</p>
-  <p style="font-size:12px;color:#aaa;margin-top:24px">Documento confidencial · uso exclusivo del terapeuta</p>
-  <script>window.onload=()=>{window.print();}<\/script></body></html>`;
-  const w=window.open("","_blank"); w.document.write(html); w.document.close();
+  const s=normalizarSesion(sesion), psic=esPsicologica(s), titulo=tipoLabel(s);
+  const datos=pdfGrupo("Datos personales",[["Edad",consultante.edad],["WhatsApp",consultante.wsp],["Ciudad",consultante.ciudad]]);
+  const motivo=psic
+    ? pdfGrupo("Motivo de consulta",[["Motivo",s.motivo],["Malestares",s.malestares],["Otro malestar",s.otroMalestar],["Desde cuándo",s.tiempo],["Frecuencia",s.frecuencia],["Intensidad del malestar pre (0–10)",escalaTexto(s.intensidadPre)]])
+      +pdfGrupo("Contexto y repercusión",[["Gatillantes",s.empeora],["Qué ayuda",s.alivia],["Ámbitos afectados",s.impactos],["Sensaciones físicas",s.sensaciones],["Red de apoyo",s.recursos]])
+      +pdfGrupo("Antecedentes",[["Apoyo psicológico o psiquiátrico",s.apoyoProfesional],["Diagnóstico informado",s.diagnostico],["Medicamentos o tratamientos",s.medicamentos],["Observaciones / derivación",s.derivacion]])
+    : pdfGrupo("El dolor",[["Ubicación",s.ubicacion],["Duración",s.tiempo],["Tipo",s.tipo],["Intensidad pre (0–10)",escalaTexto(s.intensidadPre)],["Empeora",s.empeora],["Alivia",s.alivia]])
+      +pdfGrupo("Antecedentes",[["Diagnóstico médico",s.diagnostico],["Medicamentos",s.medicamentos],["Tratamientos",s.tratamientos]]);
+  const columnas=psic?["Chakra","% info negativa","Cordones","Tipo","Activación"]:["Chakra","Congestión / debilidad","Activación"];
+  const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,a.activ]:[ch.name,a.cong,a.activ];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
+  const experiencia=pdfGrupo("Experiencia y expectativas",[["Experiencia",s.experiencia],["Expectativas",s.expectativas],["Información adicional",s.otros],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]);
+  const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],["Zonas intervenidas",s.zonas],["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
+  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha · ${htmlEsc(consultante.nombre)}</title>
+  <style>body{font:14px Arial,sans-serif;color:#222;padding:18px;max-width:800px;margin:auto}h1{font-size:20px}h2{font-size:16px;margin:18px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px;break-after:avoid}.campos{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.campo{break-inside:avoid}label{font-size:12px;color:#666}p{margin:3px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px;border:1px solid #ddd;text-align:left;overflow-wrap:anywhere}th{background:#eee}tr{break-inside:avoid}thead{display:table-header-group}@media print{body{padding:0}}</style></head><body>
+  <h1>Ficha de sesión — ${htmlEsc(titulo)}</h1><p>Consultante: ${htmlEsc(consultante.nombre)} · Sesión #${htmlEsc(s.numero)} · ${htmlEsc(s.fecha)} · Terapeuta: ${pdfValor(s.terapeuta)}</p>${datos}${motivo}${experiencia}<h2>Evaluación de chakras</h2>
+  <table><thead><tr>${columnas.map(v=>"<th>"+htmlEsc(v)+"</th>").join("")}</tr></thead><tbody>${chakraRows}</tbody></table>${observaciones}
+  <p style="color:#666;font-size:12px">Documento confidencial · Registro complementario, no diagnóstico clínico.</p><script>window.onload=()=>window.print();<\/script></body></html>`;
+  const w=window.open("","_blank");if(!w){alert("Permite las ventanas emergentes para exportar el PDF.");return}w.document.write(html);w.document.close();
+};
+const STORAGE_KEY="pranica_v2";
+const registrosValidos = v => Array.isArray(v) && v.every(c=>c && (typeof c.id==="number"||typeof c.id==="string") && typeof c.nombre==="string" && Array.isArray(c.sesiones) && c.sesiones.every(s=>s && (typeof s.id==="number"||typeof s.id==="string")));
+const leerRegistros = () => {
+  try {const raw=localStorage.getItem(STORAGE_KEY);const data=raw?JSON.parse(raw):[];if(!registrosValidos(data))throw new Error("Formato no reconocido");return {data,error:""};}
+  catch {return {data:[],error:"No se pudieron leer los datos existentes. No se sobrescribirán. Revisa el almacenamiento de este navegador."};}
+};
+const fusionarRegistros = (actuales,nuevos) => {
+  const data=[...actuales];let consultantes=0,sesiones=0,omitidos=0;
+  for(const item of nuevos){
+    const i=data.findIndex(c=>c.id===item.id);
+    if(i<0){data.push(item);consultantes++;sesiones+=item.sesiones.length;continue}
+    const actual=data[i];if(actual.nombre!==item.nombre){omitidos++;continue}
+    const ids=new Set(actual.sesiones.map(s=>s.id));const porAgregar=[];
+    for(const ses of item.sesiones){if(ids.has(ses.id)){omitidos++;continue}ids.add(ses.id);porAgregar.push(ses);sesiones++}
+    if(porAgregar.length)data[i]={...actual,sesiones:[...actual.sesiones,...porAgregar]};
+  }
+  return {data,consultantes,sesiones,omitidos};
 };
 
 export default function App() {
-  const [consultantes, setConsultantes] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("pranica_v2")||"[]"); } catch { return []; }
-  });
+  const [inicio] = useState(leerRegistros);
+  const [consultantes, setConsultantes] = useState(inicio.data);
+  const [storageError, setStorageError] = useState(inicio.error);
+  const [avisoRespaldo, setAvisoRespaldo] = useState("");
+  const archivoRef=useRef(null);
   const [vista, setVista] = useState("lista");
   const [cActivo, setCActivo] = useState(null);
   const [sActiva, setSActiva] = useState(null);
   const [busqueda, setBusqueda] = useState("");
   const [nuevoNombre, setNuevoNombre] = useState("");
+  const [nuevoTipo, setNuevoTipo] = useState("fisica");
   const [guardado, setGuardado] = useState(false);
 
   useEffect(() => {
-    try { localStorage.setItem("pranica_v2", JSON.stringify(consultantes)); } catch {}
-  }, [consultantes]);
+    if(inicio.error||consultantes===inicio.data)return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(consultantes));setStorageError(""); }
+    catch {setStorageError("No se pudieron guardar las fichas en este navegador. Descarga un respaldo y revisa el espacio disponible.");}
+  }, [consultantes,inicio]);
+  const exportarRespaldo = () => {
+    const blob=new Blob([JSON.stringify({version:3,consultantes},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ficha-pranica-respaldo-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setAvisoRespaldo("Respaldo descargado. Contiene información confidencial; guárdalo en un lugar protegido.");
+  };
+  const importarRespaldo = async e => {
+    const file=e.target.files?.[0];e.target.value="";if(!file)return;
+    try {
+      const raw=JSON.parse(await file.text());const data=Array.isArray(raw)?raw:raw.consultantes;
+      if(!registrosValidos(data))throw new Error("Formato inválido");
+      if(inicio.error)throw new Error("Primero recupera los datos locales existentes");
+      const f=fusionarRegistros(consultantes,data);
+      if(!window.confirm(`Agregar ${f.consultantes} consultantes y ${f.sesiones} sesiones desde el respaldo. No se reemplazará ninguna ficha existente. ¿Continuar?`))return;
+      setConsultantes(f.data);setAvisoRespaldo(`Respaldo importado: ${f.consultantes} consultantes, ${f.sesiones} sesiones añadidas; ${f.omitidos} registros existentes o conflictos omitidos.`);
+    }catch(err){setAvisoRespaldo("No se importó el archivo. "+err.message);}
+  };
 
   const upS = (field,val) => setSActiva(s=>({...s,[field]:val}));
 
   const guardar = () => {
-    if (!cActivo||!sActiva) return;
-    setConsultantes(prev=>prev.map(c=>{
+    if (!cActivo||!sActiva||inicio.error) return;
+    const next=consultantes.map(c=>{
       if (c.id!==cActivo.id) return c;
       const updated={...c,edad:cActivo.edad,wsp:cActivo.wsp,ciudad:cActivo.ciudad};
       const existe=c.sesiones.find(s=>s.id===sActiva.id);
       updated.sesiones=existe?c.sesiones.map(s=>s.id===sActiva.id?sActiva:s):[...c.sesiones,sActiva];
       return updated;
-    }));
+    });
+    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(next));setStorageError(""); } catch {setStorageError("No se pudo guardar esta ficha. Descarga el respaldo antes de cerrar.");setConsultantes(next);return;}
+    setConsultantes(next);
     setGuardado(true); setTimeout(()=>setGuardado(false),2000);
   };
 
   const crearConsultante = () => {
-    if (!nuevoNombre.trim()) return;
+    if (!nuevoNombre.trim()||inicio.error) return;
     const c=defaultConsultante(nuevoNombre.trim());
     setConsultantes(prev=>[...prev,c]);
-    setCActivo(c); setSActiva(defaultSesion()); setNuevoNombre(""); setVista("ficha");
+    setCActivo(c); setSActiva(defaultSesion(nuevoTipo)); setNuevoNombre(""); setNuevoTipo("fisica"); setVista("ficha");
   };
 
-  const nuevaSesion = (c) => { const s=defaultSesion(); s.numero=c.sesiones.length+1; setCActivo(c); setSActiva(s); setVista("ficha"); };
-  const abrirSesion = (c,s) => { setCActivo(c); setSActiva({...s, chakras: normalizarChakras(s.chakras)}); setVista("ficha"); };
+  const nuevaSesion = c => {setCActivo(c);setVista("tipo_sesion");};
+  const iniciarSesion = tipo => {if(!cActivo||inicio.error)return;const s=defaultSesion(tipo);s.numero=Math.max(0,...cActivo.sesiones.map(x=>Number(x.numero)||0))+1;setSActiva(s);setVista("ficha");};
+  const abrirSesion = (c,s) => { setCActivo(c); setSActiva(normalizarSesion(s)); setVista("ficha"); };
   const eliminarC = (id) => { if(window.confirm("¿Eliminar consultante y todas sus fichas?")) setConsultantes(p=>p.filter(c=>c.id!==id)); };
 
   const filtrados = consultantes.filter(c=>c.nombre.toLowerCase().includes(busqueda.toLowerCase()));
@@ -322,6 +479,10 @@ export default function App() {
         <div><h1 style={{ fontSize:22,fontWeight:500,margin:0 }}>Sanación pránica</h1><p style={{ fontSize:14,color:"#888",margin:"2px 0 0" }}>Fichas de consultantes</p></div>
         <Btn label="+ Nuevo consultante" onClick={()=>setVista("nuevo_c")} primary />
       </div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:12}}><Btn small label="Descargar respaldo" onClick={exportarRespaldo}/><Btn small label="Importar respaldo" onClick={()=>archivoRef.current?.click()}/><input ref={archivoRef} type="file" accept=".json,application/json" hidden onChange={importarRespaldo}/></div>
+      {storageError&&<p role="alert" style={{color:"#993C1D",fontSize:14}}>{storageError}</p>}
+      {avisoRespaldo&&<p role="status" style={{fontSize:14,color:"#555"}}>{avisoRespaldo}</p>}
+      <p style={{fontSize:13,color:"#777",marginTop:0}}>Los registros se guardan solo en este navegador. Descarga respaldos privados; aún no hay sincronización ni autenticación.</p>
       <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar consultante..." style={{ ...S.input,marginBottom:16 }} />
       {filtrados.length===0 && <p style={{ fontSize:15,color:"#aaa",textAlign:"center",padding:32 }}>Sin consultantes. Crea el primero.</p>}
       {filtrados.map(c=>(
@@ -342,6 +503,7 @@ export default function App() {
       <button onClick={()=>setVista("lista")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:20 }}>← Volver</button>
       <h2 style={{ fontSize:20,fontWeight:500,marginBottom:20 }}>Nuevo consultante</h2>
       <Field label="Nombre completo"><Inp value={nuevoNombre} onChange={setNuevoNombre} placeholder="Nombre y apellidos" /></Field>
+      <Field label="Tipo de sesión"><select aria-label="Tipo de sesión" value={nuevoTipo} onChange={e=>setNuevoTipo(e.target.value)} style={S.input}><option value="fisica">Dolencias físicas</option><option value="psicologica">Dolencias psicológicas</option></select></Field>
       <div style={{ display:"flex",gap:10,marginTop:8 }}>
         <Btn label="Cancelar" onClick={()=>setVista("lista")} />
         <Btn label="Crear y completar ficha →" onClick={crearConsultante} primary />
@@ -349,6 +511,13 @@ export default function App() {
     </div>
   );
 
+  if(vista==="tipo_sesion"&&cActivo)return <div style={{maxWidth:540,padding:"1.5rem 1rem",margin:"0 auto"}}>
+    <Btn small label="← Volver" onClick={()=>setVista(cActivo.sesiones.length?"historial":"lista")}/>
+    <h2 style={{fontSize:20,fontWeight:500}}>{cActivo.nombre}</h2><SHead>Tipo de sesión</SHead>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12}}>
+      <button onClick={()=>iniciarSesion("fisica")} style={{border:"1px solid #ddd",borderRadius:12,padding:18,background:"white",textAlign:"left",fontSize:17,cursor:"pointer"}}><strong>Dolencias físicas</strong><p style={{fontSize:14,color:"#777"}}>Dolor, antecedentes y mapa corporal</p></button>
+      <button onClick={()=>iniciarSesion("psicologica")} style={{border:"1px solid #ddd",borderRadius:12,padding:18,background:"white",textAlign:"left",fontSize:17,cursor:"pointer"}}><strong>Dolencias psicológicas</strong><p style={{fontSize:14,color:"#777"}}>Malestares emocionales y evaluación de chakras</p></button>
+    </div></div>;
   if (vista==="historial"&&cActivo) {
     const c=consultantes.find(x=>x.id===cActivo.id)||cActivo;
     return (
@@ -361,7 +530,7 @@ export default function App() {
         {c.sesiones.length===0&&<p style={{ fontSize:15,color:"#888" }}>Sin sesiones registradas.</p>}
         {c.sesiones.map((s,i)=>(
           <div key={i} onClick={()=>abrirSesion(c,s)} style={{ border:"0.5px solid #ddd",borderRadius:12,padding:"12px 16px",marginBottom:10,cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center" }}>
-            <div><p style={{ fontWeight:500,fontSize:16,margin:0 }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:13,color:"#888",margin:"2px 0 0" }}>Dolor pre: {s.intensidadPre} → post: {s.intensidadPost}{s.protocolo&&` · ${s.protocolo}`}</p></div>
+            <div><p style={{ fontWeight:500,fontSize:16,margin:0 }}>Sesión #{s.numero} · {s.fecha} · {tipoLabel(s)}</p><p style={{ fontSize:13,color:"#888",margin:"2px 0 0" }}>{esPsicologica(s)?"Malestar":"Dolor"} pre: {escalaTexto(s.intensidadPre)} → post: {escalaTexto(s.intensidadPost)}{s.protocolo&&` · ${s.protocolo}`}</p></div>
             <span style={{ fontSize:20,color:"#ccc" }}>›</span>
           </div>
         ))}
@@ -375,7 +544,8 @@ export default function App() {
       <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
         <button onClick={()=>setVista("historial")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:16 }}>← Historial</button>
         <h2 style={{ fontSize:20,fontWeight:500,marginBottom:20 }}>Evolución · {c.nombre}</h2>
-        <SHead>Dolor por sesión</SHead><Evolucion sesiones={c.sesiones} />
+        <SHead>Dolor por sesión física</SHead><Evolucion sesiones={c.sesiones.filter(s=>!esPsicologica(s))} etiqueta="Dolor" />
+        <SHead>Malestar por sesión psicológica</SHead><Evolucion sesiones={c.sesiones.filter(esPsicologica)} etiqueta="Malestar" />
         {c.sesiones.some(s=>s.observaciones)&&<><SHead>Notas por sesión</SHead>{c.sesiones.filter(s=>s.observaciones).map((s,i)=>(
           <div key={i} style={{ marginBottom:12 }}><p style={{ fontSize:13,color:"#888",margin:"0 0 2px" }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:15 }}>{s.observaciones}</p></div>
         ))}</>}
@@ -384,12 +554,12 @@ export default function App() {
   }
 
   if (vista==="ficha"&&sActiva&&cActivo) return (
-    <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
+    <div style={{ maxWidth:esPsicologica(sActiva)?820:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
       <div style={{ display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10 }}>
         <div>
           <button onClick={()=>setVista(cActivo?.sesiones?.length?"historial":"lista")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",display:"block",marginBottom:4 }}>← Volver</button>
           <h1 style={{ fontSize:20,fontWeight:500,margin:0 }}>{cActivo.nombre}</h1>
-          <p style={{ fontSize:13,color:"#888",margin:0 }}>Sesión #{sActiva.numero}</p>
+          <p style={{ fontSize:13,color:"#888",margin:0 }}>Sesión #{sActiva.numero} · {tipoLabel(sActiva)}</p>
         </div>
         <div style={{ display:"flex",gap:8 }}>
           <Btn label="Exportar PDF" small onClick={()=>exportarPDF(cActivo,sActiva)} />
@@ -404,6 +574,7 @@ export default function App() {
       <Row2><Field label="Edad"><Inp value={cActivo.edad} onChange={v=>setCActivo(c=>({...c,edad:v}))} placeholder="Ej: 34" /></Field><Field label="WhatsApp"><Inp value={cActivo.wsp} onChange={v=>setCActivo(c=>({...c,wsp:v}))} placeholder="+56 9 XXXX XXXX" /></Field></Row2>
       <Field label="Ciudad"><Inp value={cActivo.ciudad} onChange={v=>setCActivo(c=>({...c,ciudad:v}))} /></Field>
 
+      {esPsicologica(sActiva)?<EmocionalCampos s={sActiva} up={upS}/>:<>
       <SHead>El dolor</SHead>
       <Field label="¿Dónde se ubica el dolor?" hint="Ej: espalda baja, cuello, rodilla derecha"><Inp value={sActiva.ubicacion} onChange={v=>upS("ubicacion",v)} /></Field>
       <Row2>
@@ -425,11 +596,14 @@ export default function App() {
         </div>
       </Field>
 
+      </>}
       <SHead>Experiencia y expectativas</SHead>
       <Field label="¿Ha recibido sanación pránica antes?"><Sel value={sActiva.experiencia} onChange={v=>upS("experiencia",v)}><option value="">Seleccionar</option>{["Sí, sesiones individuales","Sí, sesiones grupales","Sí, ambas","No, es mi primera vez"].map(o=><option key={o}>{o}</option>)}</Sel></Field>
       <Field label="¿Qué espera lograr?"><Txt value={sActiva.expectativas} onChange={v=>upS("expectativas",v)} placeholder="Resultado que le gustaría obtener" /></Field>
       <Field label="¿Algo más que quiera compartir?"><Txt value={sActiva.otros} onChange={v=>upS("otros",v)} placeholder="Información relevante para su sanación" /></Field>
 
+      {esPsicologica(sActiva)&&<label style={{fontSize:15,display:"flex",alignItems:"flex-start",gap:8}}><input type="checkbox" checked={sActiva.consentimiento} onChange={e=>upS("consentimiento",e.target.checked)}/>La persona comprende que la sesión es complementaria y acepta este registro.</label>}
+      {esPsicologica(sActiva)?<><SHead>Evaluación de chakras</SHead><ChakraEmocional chakras={sActiva.chakras} onChange={v=>upS("chakras",v)}/></>:<>
       <SHead>Evaluación de chakras — congestión / debilidad<Pill label="Congestión" type="congestion" /><Pill label="Normal" type="normal" /><Pill label="Debilidad" type="debilidad" /></SHead>
       <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} mode={1} />
 
@@ -439,16 +613,20 @@ export default function App() {
       <SHead>Mapa corporal</SHead>
       <p style={{ fontSize:14,color:"#888",marginBottom:12 }}>Marca las zonas de trabajo en el cuerpo del consultante.</p>
       <BodyMap marcas={sActiva.marcasCuerpo} onChange={v=>upS("marcasCuerpo",v)} />
+      </>}
 
       <SHead>Observaciones del terapeuta</SHead>
       <div style={{ background:"rgba(0,0,0,0.03)",borderRadius:12,padding:16 }}>
-        <Field label="Protocolo aplicado"><Inp value={sActiva.protocolo} onChange={v=>upS("protocolo",v)} placeholder="Ej: Protocolo alivio del dolor — espalda baja" /></Field>
+        <Field label="Protocolo aplicado"><Inp value={sActiva.protocolo} onChange={v=>upS("protocolo",v)} placeholder={esPsicologica(sActiva)?"Protocolo utilizado":"Ej: Protocolo alivio del dolor — espalda baja"} /></Field>
         <Field label="Zonas intervenidas"><Inp value={sActiva.zonas} onChange={v=>upS("zonas",v)} placeholder="Ej: chakra básico, plexo solar, ajna" /></Field>
         <Field label="Observaciones durante la sesión"><Txt value={sActiva.observaciones} onChange={v=>upS("observaciones",v)} placeholder="Hallazgos energéticos, reacciones, cambios perceptibles..." /></Field>
-        <Field label="Intensidad del dolor post-sesión"><Scale value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)} /></Field>
+        {esPsicologica(sActiva)?<><Field label="Intensidad del malestar después de la sesión (0–10)"><EscalaEmocional label="Intensidad del malestar después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>
+        <Field label="¿Cómo expresa sentirse al finalizar?"><Txt value={sActiva.estadoFinal} onChange={v=>upS("estadoFinal",v)}/></Field><Field label="Cambios percibidos por el consultante"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field><Field label="Seguimiento sugerido"><SelectOptions value={sActiva.seguimiento} onChange={v=>upS("seguimiento",v)} options={["Por acordar","Sesión complementaria","Continuar atención profesional","Derivación a profesional de salud"]}/></Field></>:<Field label="Intensidad del dolor post-sesión"><Scale value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)} /></Field>}
         <Row2><Field label="Próxima sesión recomendada"><Inp value={sActiva.proximaSesion} onChange={v=>upS("proximaSesion",v)} placeholder="Ej: en 3 días" /></Field><Field label="Indicaciones para el consultante"><Inp value={sActiva.indicaciones} onChange={v=>upS("indicaciones",v)} placeholder="Reposo, hidratación, etc." /></Field></Row2>
       </div>
 
+      {esPsicologica(sActiva)&&<p style={{fontSize:13,color:"#666"}}>Si aparece una situación que requiere atención urgente, priorizar el acceso a servicios de salud y apoyo profesional.</p>}
+      {storageError&&<p role="alert" style={{color:"#993C1D"}}>{storageError}</p>}
       <div style={{ display:"flex",justifyContent:"flex-end",gap:10,marginTop:24 }}>
         <Btn label="Exportar PDF" onClick={()=>exportarPDF(cActivo,sActiva)} />
         <button onClick={guardar} style={{ padding:"10px 28px",fontSize:16,fontWeight:500,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#639922":"#1a1a1a",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar ficha"}</button>

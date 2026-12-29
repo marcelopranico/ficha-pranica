@@ -75,10 +75,10 @@ const MARCA_COLORS = ["#e74c3c","#e67e22","#3498db","#9b59b6","#1abc9c"];
 const MARCA_LABELS = ["Dolor","Tensión","Trabajo pránico","Bloqueo","Mejora"];
 
 const S = {
-  input: { width:"100%", fontSize:13, padding:"7px 10px", border:"0.5px solid #ccc", borderRadius:8, background:"transparent", color:"inherit", fontFamily:"inherit" },
-  label: { display:"block", fontSize:13, fontWeight:500, marginBottom:4 },
-  hint: { fontSize:11, color:"#888", marginBottom:4 },
-  sectionHead: { fontSize:11, fontWeight:500, color:"#888", textTransform:"uppercase", letterSpacing:"0.06em", margin:"24px 0 12px", paddingBottom:6, borderBottom:"0.5px solid #ddd" },
+  input: { width:"100%", fontSize:15, padding:"7px 10px", border:"0.5px solid #ccc", borderRadius:8, background:"transparent", color:"inherit", fontFamily:"inherit" },
+  label: { display:"block", fontSize:15, fontWeight:500, marginBottom:4 },
+  hint: { fontSize:13, color:"#888", marginBottom:4 },
+  sectionHead: { fontSize:13, fontWeight:500, color:"#888", textTransform:"uppercase", letterSpacing:"0.06em", margin:"24px 0 12px", paddingBottom:6, borderBottom:"0.5px solid #ddd" },
 };
 
 const Field = ({ label, hint, children }) => (
@@ -101,12 +101,12 @@ const Sel = ({ value, onChange, children }) => (
 const Row2 = ({ children }) => <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>{children}</div>;
 const SHead = ({ children }) => <div style={S.sectionHead}>{children}</div>;
 const Pill = ({ label, type }) => (
-  <span style={{ display:"inline-block", fontSize:11, padding:"2px 8px", borderRadius:20, fontWeight:500, marginLeft:4,
+  <span style={{ display:"inline-block", fontSize:13, padding:"2px 8px", borderRadius:20, fontWeight:500, marginLeft:4,
     background:PILL_COLORS[type]?.bg, color:PILL_COLORS[type]?.color }}>{label}</span>
 );
 const Btn = ({ label, onClick, primary, small, danger }) => (
   <button onClick={onClick} style={{
-    padding: small ? "5px 12px" : "8px 18px", fontSize: small ? 12 : 13, fontWeight:500,
+    padding: small ? "5px 12px" : "8px 18px", fontSize: small ? 14 : 15, fontWeight:500,
     borderRadius:8, cursor:"pointer", border: primary||danger ? "none" : "0.5px solid #ccc",
     background: primary ? "#1a1a1a" : danger ? "#c0392b" : "transparent",
     color: primary||danger ? "#fff" : "inherit"
@@ -115,10 +115,10 @@ const Btn = ({ label, onClick, primary, small, danger }) => (
 
 const Scale = ({ value, onChange, min=0, max=10 }) => (
   <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-    <span style={{ fontSize:11, color:"#888" }}>{min}</span>
+    <span style={{ fontSize:13, color:"#888" }}>{min}</span>
     <input type="range" min={min} max={max} step={1} value={value} onChange={e=>onChange(Number(e.target.value))} style={{ flex:1 }} />
-    <span style={{ fontSize:11, color:"#888" }}>{max}</span>
-    <span style={{ fontSize:16, fontWeight:500, minWidth:24, textAlign:"center" }}>{value}</span>
+    <span style={{ fontSize:13, color:"#888" }}>{max}</span>
+    <span style={{ fontSize:18, fontWeight:500, minWidth:24, textAlign:"center" }}>{value}</span>
   </div>
 );
 
@@ -128,11 +128,11 @@ const ChakraTable = ({ chakras, onChange, mode }) => {
     : [{ v:"sobreactivado",l:"Sobreactivado" },{ v:"normal",l:"Normal" },{ v:"inhibido",l:"Inhibido" }];
   const f = mode===1 ? "cong" : "activ";
   return (
-    <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+    <table style={{ width:"100%", borderCollapse:"collapse", fontSize:15 }}>
       <thead>
         <tr>
-          <th style={{ textAlign:"left", padding:"6px 8px", fontSize:11, color:"#888", borderBottom:"0.5px solid #ddd", width:"32%" }}>Chakra</th>
-          {opts.map(o=><th key={o.v} style={{ textAlign:"center", padding:"6px 8px", fontSize:11, color:"#888", borderBottom:"0.5px solid #ddd" }}>{o.l}</th>)}
+          <th style={{ textAlign:"left", padding:"6px 8px", fontSize:13, color:"#888", borderBottom:"0.5px solid #ddd", width:"32%" }}>Chakra</th>
+          {opts.map(o=><th key={o.v} style={{ textAlign:"center", padding:"6px 8px", fontSize:13, color:"#888", borderBottom:"0.5px solid #ddd" }}>{o.l}</th>)}
         </tr>
       </thead>
       <tbody>
@@ -140,7 +140,7 @@ const ChakraTable = ({ chakras, onChange, mode }) => {
           <tr key={ch.slot}>
             <td style={{ padding:"8px", borderBottom:"0.5px solid #eee" }}>
               <span style={{ fontWeight:500 }}>{ch.name}</span><br/>
-              <span style={{ fontSize:11, color:"#888" }}>{ch.loc}</span>
+              <span style={{ fontSize:13, color:"#888" }}>{ch.loc}</span>
             </td>
             {opts.map(o=>(
               <td key={o.v} style={{ textAlign:"center", padding:"8px", borderBottom:"0.5px solid #eee" }}>
@@ -205,28 +205,28 @@ const BodyMap = ({ marcas, onChange }) => {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:12 }}>
       <div style={{ display:"flex", gap:8, flexWrap:"wrap", justifyContent:"center" }}>
         {MARCA_COLORS.map((c,i)=>(
-          <button key={i} onClick={()=>setColorIdx(i)} style={{ display:"flex", alignItems:"center", gap:5, padding:"4px 10px", fontSize:12, borderRadius:20,
+          <button key={i} onClick={()=>setColorIdx(i)} style={{ display:"flex", alignItems:"center", gap:5, padding:"4px 10px", fontSize:14, borderRadius:20,
             border:colorIdx===i?`2px solid ${c}`:"0.5px solid #ccc", background:colorIdx===i?c+"22":"transparent", cursor:"pointer", color:"inherit" }}>
             <span style={{ width:10,height:10,borderRadius:"50%",background:c,display:"inline-block" }}/>{MARCA_LABELS[i]}
           </button>
         ))}
-        <button onClick={()=>onChange([])} style={{ padding:"4px 10px",fontSize:12,borderRadius:20,border:"0.5px solid #ccc",background:"transparent",cursor:"pointer",color:"#c0392b" }}>Limpiar</button>
+        <button onClick={()=>onChange([])} style={{ padding:"4px 10px",fontSize:14,borderRadius:20,border:"0.5px solid #ccc",background:"transparent",cursor:"pointer",color:"#c0392b" }}>Limpiar</button>
       </div>
       <canvas ref={canvasRef} width={280} height={380}
         style={{ border:"0.5px solid #ddd",borderRadius:12,touchAction:"none",cursor:"crosshair",maxWidth:"100%" }}
         onMouseDown={startDraw} onMouseMove={moveDraw} onMouseUp={endDraw} onMouseLeave={endDraw}
         onTouchStart={startDraw} onTouchMove={moveDraw} onTouchEnd={endDraw} />
-      <p style={{ fontSize:11,color:"#aaa" }}>Toca o arrastra para marcar zonas</p>
+      <p style={{ fontSize:13,color:"#aaa" }}>Toca o arrastra para marcar zonas</p>
     </div>
   );
 };
 
 const Evolucion = ({ sesiones }) => {
-  if (sesiones.length<2) return <p style={{ fontSize:13,color:"#888",padding:"12px 0" }}>Se necesitan al menos 2 sesiones para ver evolución.</p>;
+  if (sesiones.length<2) return <p style={{ fontSize:15,color:"#888",padding:"12px 0" }}>Se necesitan al menos 2 sesiones para ver evolución.</p>;
   return (
-    <table style={{ width:"100%",borderCollapse:"collapse",fontSize:13 }}>
+    <table style={{ width:"100%",borderCollapse:"collapse",fontSize:15 }}>
       <thead><tr>{["Sesión","Dolor pre","Dolor post","Diferencia"].map(h=>(
-        <th key={h} style={{ textAlign:h==="Sesión"?"left":"center",padding:"6px 8px",fontSize:11,color:"#888",borderBottom:"0.5px solid #ddd" }}>{h}</th>
+        <th key={h} style={{ textAlign:h==="Sesión"?"left":"center",padding:"6px 8px",fontSize:13,color:"#888",borderBottom:"0.5px solid #ddd" }}>{h}</th>
       ))}</tr></thead>
       <tbody>{sesiones.map((s,i)=>{ const diff=s.intensidadPre-s.intensidadPost; return (
         <tr key={i}>
@@ -245,12 +245,12 @@ const Evolucion = ({ sesiones }) => {
 const exportarPDF = (consultante, sesion) => {
   const chakraRow = (ch) => `<tr><td>${ch.name}</td><td>${sesion.chakras?.[ch.slot]?.cong||"—"}</td><td>${sesion.chakras?.[ch.slot]?.activ||"—"}</td></tr>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ficha · ${consultante.nombre}</title>
-  <style>body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:24px;max-width:700px;margin:auto}
-  h1{font-size:18px;margin-bottom:2px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}
-  .meta{font-size:11px;color:#666;margin-bottom:16px}table{width:100%;border-collapse:collapse;margin-bottom:12px}
-  th,td{padding:5px 8px;border:0.5px solid #ddd;font-size:11px;text-align:left}th{background:#f5f5f5;font-weight:600}
-  .row{display:flex;gap:16px;margin-bottom:8px}.col{flex:1}label{font-size:10px;color:#888;display:block}
-  p{margin:2px 0 8px;font-size:12px}@media print{body{padding:8px}}</style></head><body>
+  <style>body{font-family:Arial,sans-serif;font-size:14px;color:#222;padding:24px;max-width:700px;margin:auto}
+  h1{font-size:20px;margin-bottom:2px}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}
+  .meta{font-size:13px;color:#666;margin-bottom:16px}table{width:100%;border-collapse:collapse;margin-bottom:12px}
+  th,td{padding:5px 8px;border:0.5px solid #ddd;font-size:13px;text-align:left}th{background:#f5f5f5;font-weight:600}
+  .row{display:flex;gap:16px;margin-bottom:8px}.col{flex:1}label{font-size:12px;color:#888;display:block}
+  p{margin:2px 0 8px;font-size:14px}@media print{body{padding:8px}}</style></head><body>
   <h1>Ficha de sesión — sanación pránica</h1>
   <div class="meta">Consultante: <strong>${consultante.nombre}</strong> · Sesión #${sesion.numero} · ${sesion.fecha} · Terapeuta: ${sesion.terapeuta||"—"}</div>
   <h2>Datos personales</h2>
@@ -269,7 +269,7 @@ const exportarPDF = (consultante, sesion) => {
   <label>Observaciones</label><p>${sesion.observaciones||"—"}</p>
   <div class="row"><div class="col"><label>Intensidad post</label><p>${sesion.intensidadPost}/10</p></div><div class="col"><label>Próxima sesión</label><p>${sesion.proximaSesion||"—"}</p></div></div>
   <label>Indicaciones</label><p>${sesion.indicaciones||"—"}</p>
-  <p style="font-size:10px;color:#aaa;margin-top:24px">Documento confidencial · uso exclusivo del terapeuta</p>
+  <p style="font-size:12px;color:#aaa;margin-top:24px">Documento confidencial · uso exclusivo del terapeuta</p>
   <script>window.onload=()=>{window.print();}<\/script></body></html>`;
   const w=window.open("","_blank"); w.document.write(html); w.document.close();
 };
@@ -319,18 +319,18 @@ export default function App() {
   if (vista==="lista") return (
     <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
       <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10 }}>
-        <div><h1 style={{ fontSize:20,fontWeight:500,margin:0 }}>Sanación pránica</h1><p style={{ fontSize:12,color:"#888",margin:"2px 0 0" }}>Fichas de consultantes</p></div>
+        <div><h1 style={{ fontSize:22,fontWeight:500,margin:0 }}>Sanación pránica</h1><p style={{ fontSize:14,color:"#888",margin:"2px 0 0" }}>Fichas de consultantes</p></div>
         <Btn label="+ Nuevo consultante" onClick={()=>setVista("nuevo_c")} primary />
       </div>
       <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar consultante..." style={{ ...S.input,marginBottom:16 }} />
-      {filtrados.length===0 && <p style={{ fontSize:13,color:"#aaa",textAlign:"center",padding:32 }}>Sin consultantes. Crea el primero.</p>}
+      {filtrados.length===0 && <p style={{ fontSize:15,color:"#aaa",textAlign:"center",padding:32 }}>Sin consultantes. Crea el primero.</p>}
       {filtrados.map(c=>(
         <div key={c.id} style={{ border:"0.5px solid #ddd",borderRadius:12,padding:"14px 16px",marginBottom:10,display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8 }}>
-          <div><p style={{ fontWeight:500,fontSize:15,margin:0 }}>{c.nombre}</p><p style={{ fontSize:11,color:"#888",margin:"2px 0 0" }}>{c.edad&&`${c.edad} años · `}{c.ciudad&&`${c.ciudad} · `}{c.sesiones.length} sesión{c.sesiones.length!==1?"es":""}</p></div>
+          <div><p style={{ fontWeight:500,fontSize:17,margin:0 }}>{c.nombre}</p><p style={{ fontSize:13,color:"#888",margin:"2px 0 0" }}>{c.edad&&`${c.edad} años · `}{c.ciudad&&`${c.ciudad} · `}{c.sesiones.length} sesión{c.sesiones.length!==1?"es":""}</p></div>
           <div style={{ display:"flex",gap:8,flexWrap:"wrap" }}>
             {c.sesiones.length>0&&<Btn label="Historial" small onClick={()=>{setCActivo(c);setVista("historial");}} />}
             <Btn label="Nueva sesión" small onClick={()=>nuevaSesion(c)} />
-            <button onClick={()=>eliminarC(c.id)} style={{ background:"none",border:"none",cursor:"pointer",color:"#c0392b",fontSize:16,padding:"0 4px" }}>✕</button>
+            <button onClick={()=>eliminarC(c.id)} style={{ background:"none",border:"none",cursor:"pointer",color:"#c0392b",fontSize:18,padding:"0 4px" }}>✕</button>
           </div>
         </div>
       ))}
@@ -339,8 +339,8 @@ export default function App() {
 
   if (vista==="nuevo_c") return (
     <div style={{ maxWidth:480,padding:"1.5rem 1rem",margin:"0 auto" }}>
-      <button onClick={()=>setVista("lista")} style={{ fontSize:12,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:20 }}>← Volver</button>
-      <h2 style={{ fontSize:18,fontWeight:500,marginBottom:20 }}>Nuevo consultante</h2>
+      <button onClick={()=>setVista("lista")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:20 }}>← Volver</button>
+      <h2 style={{ fontSize:20,fontWeight:500,marginBottom:20 }}>Nuevo consultante</h2>
       <Field label="Nombre completo"><Inp value={nuevoNombre} onChange={setNuevoNombre} placeholder="Nombre y apellidos" /></Field>
       <div style={{ display:"flex",gap:10,marginTop:8 }}>
         <Btn label="Cancelar" onClick={()=>setVista("lista")} />
@@ -353,16 +353,16 @@ export default function App() {
     const c=consultantes.find(x=>x.id===cActivo.id)||cActivo;
     return (
       <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
-        <button onClick={()=>setVista("lista")} style={{ fontSize:12,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:16 }}>← Volver</button>
+        <button onClick={()=>setVista("lista")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:16 }}>← Volver</button>
         <div style={{ display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16,flexWrap:"wrap",gap:8 }}>
-          <h2 style={{ fontSize:18,fontWeight:500,margin:0 }}>{c.nombre}</h2>
+          <h2 style={{ fontSize:20,fontWeight:500,margin:0 }}>{c.nombre}</h2>
           <div style={{ display:"flex",gap:8 }}><Btn label="Evolución" small onClick={()=>setVista("evolucion")} /><Btn label="Nueva sesión" small primary onClick={()=>nuevaSesion(c)} /></div>
         </div>
-        {c.sesiones.length===0&&<p style={{ fontSize:13,color:"#888" }}>Sin sesiones registradas.</p>}
+        {c.sesiones.length===0&&<p style={{ fontSize:15,color:"#888" }}>Sin sesiones registradas.</p>}
         {c.sesiones.map((s,i)=>(
           <div key={i} onClick={()=>abrirSesion(c,s)} style={{ border:"0.5px solid #ddd",borderRadius:12,padding:"12px 16px",marginBottom:10,cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center" }}>
-            <div><p style={{ fontWeight:500,fontSize:14,margin:0 }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:11,color:"#888",margin:"2px 0 0" }}>Dolor pre: {s.intensidadPre} → post: {s.intensidadPost}{s.protocolo&&` · ${s.protocolo}`}</p></div>
-            <span style={{ fontSize:18,color:"#ccc" }}>›</span>
+            <div><p style={{ fontWeight:500,fontSize:16,margin:0 }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:13,color:"#888",margin:"2px 0 0" }}>Dolor pre: {s.intensidadPre} → post: {s.intensidadPost}{s.protocolo&&` · ${s.protocolo}`}</p></div>
+            <span style={{ fontSize:20,color:"#ccc" }}>›</span>
           </div>
         ))}
       </div>
@@ -373,11 +373,11 @@ export default function App() {
     const c=consultantes.find(x=>x.id===cActivo.id)||cActivo;
     return (
       <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
-        <button onClick={()=>setVista("historial")} style={{ fontSize:12,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:16 }}>← Historial</button>
-        <h2 style={{ fontSize:18,fontWeight:500,marginBottom:20 }}>Evolución · {c.nombre}</h2>
+        <button onClick={()=>setVista("historial")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",marginBottom:16 }}>← Historial</button>
+        <h2 style={{ fontSize:20,fontWeight:500,marginBottom:20 }}>Evolución · {c.nombre}</h2>
         <SHead>Dolor por sesión</SHead><Evolucion sesiones={c.sesiones} />
         {c.sesiones.some(s=>s.observaciones)&&<><SHead>Notas por sesión</SHead>{c.sesiones.filter(s=>s.observaciones).map((s,i)=>(
-          <div key={i} style={{ marginBottom:12 }}><p style={{ fontSize:11,color:"#888",margin:"0 0 2px" }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:13 }}>{s.observaciones}</p></div>
+          <div key={i} style={{ marginBottom:12 }}><p style={{ fontSize:13,color:"#888",margin:"0 0 2px" }}>Sesión #{s.numero} · {s.fecha}</p><p style={{ fontSize:15 }}>{s.observaciones}</p></div>
         ))}</>}
       </div>
     );
@@ -387,13 +387,13 @@ export default function App() {
     <div style={{ maxWidth:640,padding:"1.5rem 1rem",margin:"0 auto" }}>
       <div style={{ display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:10 }}>
         <div>
-          <button onClick={()=>setVista(cActivo?.sesiones?.length?"historial":"lista")} style={{ fontSize:12,color:"#888",background:"none",border:"none",cursor:"pointer",display:"block",marginBottom:4 }}>← Volver</button>
-          <h1 style={{ fontSize:18,fontWeight:500,margin:0 }}>{cActivo.nombre}</h1>
-          <p style={{ fontSize:11,color:"#888",margin:0 }}>Sesión #{sActiva.numero}</p>
+          <button onClick={()=>setVista(cActivo?.sesiones?.length?"historial":"lista")} style={{ fontSize:14,color:"#888",background:"none",border:"none",cursor:"pointer",display:"block",marginBottom:4 }}>← Volver</button>
+          <h1 style={{ fontSize:20,fontWeight:500,margin:0 }}>{cActivo.nombre}</h1>
+          <p style={{ fontSize:13,color:"#888",margin:0 }}>Sesión #{sActiva.numero}</p>
         </div>
         <div style={{ display:"flex",gap:8 }}>
           <Btn label="Exportar PDF" small onClick={()=>exportarPDF(cActivo,sActiva)} />
-          <button onClick={guardar} style={{ padding:"8px 20px",fontSize:13,fontWeight:500,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#639922":"#1a1a1a",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar"}</button>
+          <button onClick={guardar} style={{ padding:"8px 20px",fontSize:15,fontWeight:500,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#639922":"#1a1a1a",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar"}</button>
         </div>
       </div>
 
@@ -418,7 +418,7 @@ export default function App() {
       <Field label="Tratamientos previos o actuales">
         <div style={{ display:"flex",flexDirection:"column",gap:6 }}>
           {["Kinesiología / fisioterapia","Acupuntura","Medicina convencional","Otras terapias complementarias","Ninguno"].map(t=>(
-            <label key={t} style={{ display:"flex",alignItems:"center",gap:8,fontSize:13,cursor:"pointer" }}>
+            <label key={t} style={{ display:"flex",alignItems:"center",gap:8,fontSize:15,cursor:"pointer" }}>
               <input type="checkbox" checked={sActiva.tratamientos.includes(t)} onChange={e=>{ const a=e.target.checked?[...sActiva.tratamientos,t]:sActiva.tratamientos.filter(x=>x!==t); upS("tratamientos",a); }} />{t}
             </label>
           ))}
@@ -437,7 +437,7 @@ export default function App() {
       <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} mode={2} />
 
       <SHead>Mapa corporal</SHead>
-      <p style={{ fontSize:12,color:"#888",marginBottom:12 }}>Marca las zonas de trabajo en el cuerpo del consultante.</p>
+      <p style={{ fontSize:14,color:"#888",marginBottom:12 }}>Marca las zonas de trabajo en el cuerpo del consultante.</p>
       <BodyMap marcas={sActiva.marcasCuerpo} onChange={v=>upS("marcasCuerpo",v)} />
 
       <SHead>Observaciones del terapeuta</SHead>
@@ -451,7 +451,7 @@ export default function App() {
 
       <div style={{ display:"flex",justifyContent:"flex-end",gap:10,marginTop:24 }}>
         <Btn label="Exportar PDF" onClick={()=>exportarPDF(cActivo,sActiva)} />
-        <button onClick={guardar} style={{ padding:"10px 28px",fontSize:14,fontWeight:500,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#639922":"#1a1a1a",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar ficha"}</button>
+        <button onClick={guardar} style={{ padding:"10px 28px",fontSize:16,fontWeight:500,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#639922":"#1a1a1a",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar ficha"}</button>
       </div>
     </div>
   );

@@ -1,16 +1,28 @@
 import { useState, useEffect, useRef } from "react";
 
+// Slots 0–6 retain the original storage positions. New chakras use slots 7–10.
+// Display order is anatomical; never use the display index to read saved evaluations.
 const CHAKRAS = [
-  { name: "Coronario", loc: "Corona de la cabeza" },
-  { name: "Ajna (frontal)", loc: "Entrecejo" },
-  { name: "Laríngeo", loc: "Garganta" },
-  { name: "Cardíaco", loc: "Centro del pecho" },
-  { name: "Plexo solar", loc: "Zona estomacal" },
-  { name: "Sacro (ombligo)", loc: "Abdomen inferior" },
-  { name: "Básico", loc: "Base de la columna" },
+  { slot: 0, name: "Coronario", loc: "Corona de la cabeza" },
+  { slot: 7, name: "Frontal", loc: "Centro de la frente" },
+  { slot: 1, name: "Ajna", loc: "Entrecejo" },
+  { slot: 2, name: "Laríngeo", loc: "Garganta" },
+  { slot: 3, name: "Cardíaco", loc: "Pecho y espalda (anterior y posterior)" },
+  { slot: 4, name: "Plexo solar", loc: "Parte superior del abdomen y espalda" },
+  { slot: 8, name: "Esplénico (bazo)", loc: "Costado izquierdo (anterior y posterior)" },
+  { slot: 5, name: "Ombligo", loc: "Ombligo" },
+  { slot: 9, name: "Meng Mein", loc: "Espalda baja, a la altura del ombligo" },
+  { slot: 10, name: "Sexual", loc: "Zona púbica" },
+  { slot: 6, name: "Básico", loc: "Base de la columna" },
 ];
 
 const defaultChakra = () => ({ cong: "", activ: "" });
+// Expand older seven-chakra records without changing any saved values.
+const normalizarChakras = (chakras) => {
+  const anteriores = Array.isArray(chakras) ? chakras : [];
+  return Array.from({ length: Math.max(CHAKRAS.length, anteriores.length) },
+    (_, slot) => ({ ...defaultChakra(), ...(anteriores[slot] || {}) }));
+};
 const defaultSesion = () => ({
   id: Date.now(),
   fecha: new Date().toLocaleDateString("es-CL"),
@@ -28,7 +40,7 @@ const defaultSesion = () => ({
   experiencia: "",
   expectativas: "",
   otros: "",
-  chakras: CHAKRAS.map(defaultChakra),
+  chakras: normalizarChakras(),
   marcasCuerpo: [],
   protocolo: "",
   zonas: "",
@@ -120,17 +132,17 @@ const ChakraTable = ({ chakras, onChange, mode }) => {
         </tr>
       </thead>
       <tbody>
-        {CHAKRAS.map((ch,i)=>(
-          <tr key={i}>
+        {CHAKRAS.map(ch=>(
+          <tr key={ch.slot}>
             <td style={{ padding:"8px", borderBottom:"0.5px solid #eee" }}>
               <span style={{ fontWeight:500 }}>{ch.name}</span><br/>
               <span style={{ fontSize:11, color:"#888" }}>{ch.loc}</span>
             </td>
             {opts.map(o=>(
               <td key={o.v} style={{ textAlign:"center", padding:"8px", borderBottom:"0.5px solid #eee" }}>
-                <input type="radio" name={`m${mode}_c${i}`}
-                  checked={chakras[i][f]===o.v}
-                  onChange={()=>{ const a=[...chakras]; a[i]={...a[i],[f]:o.v}; onChange(a); }} />
+                <input type="radio" name={`m${mode}_c${ch.slot}`}
+                  checked={chakras[ch.slot]?.[f]===o.v}
+                  onChange={()=>{ const a=normalizarChakras(chakras); a[ch.slot]={...a[ch.slot],[f]:o.v}; onChange(a); }} />
               </td>
             ))}
           </tr>
@@ -227,7 +239,7 @@ const Evolucion = ({ sesiones }) => {
 };
 
 const exportarPDF = (consultante, sesion) => {
-  const chakraRow = (ch,i) => `<tr><td>${ch.name}</td><td>${sesion.chakras[i]?.cong||"—"}</td><td>${sesion.chakras[i]?.activ||"—"}</td></tr>`;
+  const chakraRow = (ch) => `<tr><td>${ch.name}</td><td>${sesion.chakras?.[ch.slot]?.cong||"—"}</td><td>${sesion.chakras?.[ch.slot]?.activ||"—"}</td></tr>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ficha · ${consultante.nombre}</title>
   <style>body{font-family:Arial,sans-serif;font-size:12px;color:#222;padding:24px;max-width:700px;margin:auto}
   h1{font-size:18px;margin-bottom:2px}h2{font-size:14px;margin:18px 0 6px;border-bottom:1px solid #ddd;padding-bottom:4px}
@@ -247,7 +259,7 @@ const exportarPDF = (consultante, sesion) => {
   <label>Tratamientos previos</label><p>${sesion.tratamientos.join(", ")||"—"}</p>
   <h2>Evaluación de chakras</h2>
   <table><thead><tr><th>Chakra</th><th>Cong./Normal/Deb.</th><th>Sobre./Normal/Inh.</th></tr></thead>
-  <tbody>${CHAKRAS.map((ch,i)=>chakraRow(ch,i)).join("")}</tbody></table>
+  <tbody>${CHAKRAS.map(ch=>chakraRow(ch)).join("")}</tbody></table>
   <h2>Observaciones del terapeuta</h2>
   <div class="row"><div class="col"><label>Protocolo</label><p>${sesion.protocolo||"—"}</p></div><div class="col"><label>Zonas intervenidas</label><p>${sesion.zonas||"—"}</p></div></div>
   <label>Observaciones</label><p>${sesion.observaciones||"—"}</p>
@@ -295,7 +307,7 @@ export default function App() {
   };
 
   const nuevaSesion = (c) => { const s=defaultSesion(); s.numero=c.sesiones.length+1; setCActivo(c); setSActiva(s); setVista("ficha"); };
-  const abrirSesion = (c,s) => { setCActivo(c); setSActiva({...s}); setVista("ficha"); };
+  const abrirSesion = (c,s) => { setCActivo(c); setSActiva({...s, chakras: normalizarChakras(s.chakras)}); setVista("ficha"); };
   const eliminarC = (id) => { if(window.confirm("¿Eliminar consultante y todas sus fichas?")) setConsultantes(p=>p.filter(c=>c.id!==id)); };
 
   const filtrados = consultantes.filter(c=>c.nombre.toLowerCase().includes(busqueda.toLowerCase()));

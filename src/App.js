@@ -198,7 +198,7 @@ const Btn = ({ label, onClick, primary, small, danger }) => (
 const ChakraTable = ({ chakras, onChange }) => {
   const grupos=[
     {field:"cong",label:"Congestión / debilidad",options:[["congestion","Congestión"],["normal","Normal"],["debilidad","Debilidad"]]},
-    {field:"activ",label:"Activación",options:[["sobreactivado","Sobreactivado"],["normal","Normal"],["inhibido","Inhibido"]]},
+    {field:"activ",label:"Activación",options:[["sobreactivado","Sobreactivado"],["normal","Normal"],["inhibido","Subactivado"]]},
   ];
   const set = (slot,key,val) => {
     const next=normalizarChakras(chakras);
@@ -256,7 +256,7 @@ const ChakraEmocional = ({chakras,onChange}) => {
     <td data-label="% info negativa"><input aria-label={ch.name+": % info negativa"} type="number" min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" value={a.infoNegativa??""} onChange={e=>{const v=e.target.value;if(v===""||(Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=100))set(ch.slot,"infoNegativa",v)}} style={{...S.input,padding:"7px 5px"}}/></td>
     <td data-label="Cordones"><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{["Sí","No"].map(o=><label key={o} style={{whiteSpace:"nowrap"}}><input type="radio" name={"cordones-"+ch.slot} aria-label={ch.name+": cordones "+o} checked={a.cordones===o} onChange={()=>set(ch.slot,"cordones",o)}/>{o}</label>)}</div></td>
     <td data-label="Tipo"><TipoEmocion label={ch.name+": tipo"} value={a.tipoInfo} onChange={v=>set(ch.slot,"tipoInfo",v)}/>{a.tipoInfo==="Otro (especificar)"&&<input aria-label={ch.name+": otro tipo"} placeholder="Especificar" value={a.otroTipo??""} onChange={e=>set(ch.slot,"otroTipo",e.target.value)} style={{...S.input,marginTop:5}}/>}</td>
-    <td data-label="Activación"><select aria-label={ch.name+": activación"} value={a.activ} onChange={e=>set(ch.slot,"activ",e.target.value)} style={{...S.input,fontSize:14,padding:"7px 5px"}}><option value="">Seleccionar</option><option value="sobreactivado">Sobreactivado</option><option value="normal">Normal</option><option value="inhibido">Inhibido</option></select></td>
+    <td data-label="Activación"><select aria-label={ch.name+": activación"} value={a.activ} onChange={e=>set(ch.slot,"activ",e.target.value)} style={{...S.input,fontSize:14,padding:"7px 5px"}}><option value="">Seleccionar</option><option value="sobreactivado">Sobreactivado</option><option value="normal">Normal</option><option value="inhibido">Subactivado</option></select></td>
   </tr>})}</tbody></table></div>;
 };
 const EmocionalCampos = ({s,up}) => <><div className="prana-notice" style={{fontSize:14,lineHeight:1.5}}>Registro complementario, no diagnóstico clínico. Las experiencias referidas por el consultante se registran sin confirmar su origen o causa.</div>
@@ -306,13 +306,10 @@ const SeguimientoCampos = ({s,up}) => {
 const BodyMap = ({ marcas, onChange }) => {
   const canvasRef = useRef(null);
   const [colorIdx, setColorIdx] = useState(0);
-  const [drawing, setDrawing] = useState(false);
-  const last = useRef(null);
 
   const getPos = (e, canvas) => {
     const r = canvas.getBoundingClientRect();
-    const src = e.touches ? e.touches[0] : e;
-    return { x:(src.clientX-r.left)*(canvas.width/r.width), y:(src.clientY-r.top)*(canvas.height/r.height) };
+    return { x:Math.max(0,Math.min(canvas.width,(e.clientX-r.left)*(canvas.width/r.width))), y:Math.max(0,Math.min(canvas.height,(e.clientY-r.top)*(canvas.height/r.height))) };
   };
 
   useEffect(() => {
@@ -323,8 +320,13 @@ const BodyMap = ({ marcas, onChange }) => {
     drawBody(ctx,canvas.width,canvas.height);
     marcas.forEach(m => {
       ctx.beginPath();
-      if (m.type==="dot") { ctx.arc(m.x,m.y,5,0,Math.PI*2); ctx.fillStyle=m.color+"cc"; ctx.fill(); }
-      else { ctx.moveTo(m.x1,m.y1); ctx.lineTo(m.x2,m.y2); ctx.strokeStyle=m.color+"cc"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.stroke(); }
+      if (m.type==="cross") {
+        const r=7;
+        ctx.moveTo(m.x-r,m.y-r); ctx.lineTo(m.x+r,m.y+r);
+        ctx.moveTo(m.x+r,m.y-r); ctx.lineTo(m.x-r,m.y+r);
+        ctx.strokeStyle=m.color||"#c0392b"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.stroke();
+      } else if (m.type==="dot") { ctx.arc(m.x,m.y,5,0,Math.PI*2); ctx.fillStyle=m.color+"cc"; ctx.fill(); }
+      else if(m.type==="line") { ctx.moveTo(m.x1,m.y1); ctx.lineTo(m.x2,m.y2); ctx.strokeStyle=m.color+"cc"; ctx.lineWidth=3; ctx.lineCap="round"; ctx.stroke(); }
     });
   }, [marcas]);
 
@@ -344,9 +346,11 @@ const BodyMap = ({ marcas, onChange }) => {
     ctx.beginPath(); ctx.ellipse(cx+27*sc,358*sc,22*sc,10*sc,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
   };
 
-  const startDraw = (e) => { e.preventDefault(); const pos=getPos(e,canvasRef.current); setDrawing(true); last.current=pos; onChange([...marcas,{type:"dot",x:pos.x,y:pos.y,color:MARCA_COLORS[colorIdx]}]); };
-  const moveDraw = (e) => { e.preventDefault(); if(!drawing||!last.current) return; const pos=getPos(e,canvasRef.current); onChange([...marcas,{type:"line",x1:last.current.x,y1:last.current.y,x2:pos.x,y2:pos.y,color:MARCA_COLORS[colorIdx]}]); last.current=pos; };
-  const endDraw = () => { setDrawing(false); last.current=null; };
+  const marcar = e => {
+    const pos=getPos(e,canvasRef.current);
+    onChange([...marcas,{type:"cross",x:pos.x,y:pos.y,color:MARCA_COLORS[colorIdx]}]);
+  };
+  const deshacer = () => {const i=marcas.map(m=>m.type).lastIndexOf("cross");if(i>=0)onChange(marcas.filter((_,n)=>n!==i));};
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:12 }}>
@@ -357,13 +361,13 @@ const BodyMap = ({ marcas, onChange }) => {
             <span style={{ width:10,height:10,borderRadius:"50%",background:c,display:"inline-block" }}/>{MARCA_LABELS[i]}
           </button>
         ))}
-        <button onClick={()=>onChange([])} style={{ padding:"4px 10px",fontSize:14,borderRadius:20,border:"0.5px solid #ccc",background:"transparent",cursor:"pointer",color:"#c0392b" }}>Limpiar</button>
+        <button onClick={deshacer} disabled={!marcas.some(m=>m.type==="cross")} style={{padding:"4px 10px",fontSize:14,borderRadius:20,border:"1px solid #ccc",background:"#fff",cursor:"pointer",color:"#0b4f7e"}}>Deshacer X</button>
+        <button onClick={()=>{if(window.confirm("¿Quitar todas las marcas de este mapa?"))onChange([])}} style={{ padding:"4px 10px",fontSize:14,borderRadius:20,border:"0.5px solid #ccc",background:"transparent",cursor:"pointer",color:"#c0392b" }}>Limpiar</button>
       </div>
       <canvas ref={canvasRef} width={280} height={380}
-        style={{ border:"0.5px solid #ddd",borderRadius:12,touchAction:"none",cursor:"crosshair",maxWidth:"100%" }}
-        onMouseDown={startDraw} onMouseMove={moveDraw} onMouseUp={endDraw} onMouseLeave={endDraw}
-        onTouchStart={startDraw} onTouchMove={moveDraw} onTouchEnd={endDraw} />
-      <p style={{ fontSize:13,color:"#aaa" }}>Toca o arrastra para marcar zonas</p>
+        style={{ border:"0.5px solid #ddd",borderRadius:12,touchAction:"manipulation",cursor:"crosshair",maxWidth:"100%" }}
+        aria-label="Mapa corporal: pulsa una zona para marcar una X" onClick={marcar} />
+      <p style={{ fontSize:14,color:"#657a82" }}>Haz clic o toca cada punto que quieras marcar con una X.</p>
     </div>
   );
 };
@@ -389,6 +393,7 @@ const Evolucion = ({ sesiones, etiqueta = "Dolor" }) => {
   );
 };
 
+const activacionTexto = v => v==="inhibido"||v==="subactivado"?"Subactivado":v;
 const htmlEsc = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const pdfValor = v => htmlEsc(Array.isArray(v)?v.join(", "):v === true?"Sí":v === false?"No":v === "" || v == null?"—":v);
 const pdfCampo = (k,v) => `<div class="campo"><label>${htmlEsc(k)}</label><p>${pdfValor(v)}</p></div>`;
@@ -414,9 +419,9 @@ const exportarPDF = (consultante, sesion) => {
     : pdfGrupo("El dolor",[["Ubicación",s.ubicacion],["Duración",s.tiempo],["Tipo",s.tipo],["Intensidad pre (0–10)",escalaTexto(s.intensidadPre)],["Empeora",s.empeora],["Alivia",s.alivia]])
       +pdfGrupo("Antecedentes",[["Diagnóstico médico",s.diagnostico],["Medicamentos",s.medicamentos],["Tratamientos",s.tratamientos]]);
   const columnas=psic?["Chakra","% info negativa","Cordones","Tipo","Activación"]:["Chakra","Congestión / debilidad","Activación"];
-  const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,a.activ]:[ch.name,a.cong,a.activ];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
-  const experiencia=esSeguimiento(s)?pdfGrupo("Objetivo de esta sesión",[["Objetivo",s.expectativas],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]):pdfGrupo("Experiencia y expectativas",[["Experiencia",s.experiencia],["Expectativas",s.expectativas],["Información adicional",s.otros],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]);
-  const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],["Zonas intervenidas",s.zonas],["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:esSeguimiento(s)?[["Cambios percibidos al finalizar",s.cambiosPercibidos]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
+  const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,activacionTexto(a.activ)]:[ch.name,a.cong,activacionTexto(a.activ)];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
+  const experiencia=esSeguimiento(s)?pdfGrupo("Objetivo de esta sesión",[["Objetivo",s.expectativas],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]):pdfGrupo("Experiencia y expectativas",[["Experiencia",s.experiencia],["Expectativas",s.expectativas],...(s.otros?[["Información adicional (registro anterior)",s.otros]]:[]),...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]);
+  const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],...(s.zonas?[["Zonas intervenidas (registro anterior)",s.zonas]]:[]),["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:esSeguimiento(s)?[["Cambios percibidos al finalizar",s.cambiosPercibidos]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
   const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha · ${htmlEsc(consultante.nombre)}</title>
   <style>body{font:14px Arial,sans-serif;color:#203c4b;padding:18px;max-width:800px;margin:auto}.pdf-brand{border-bottom:3px solid #408c32;padding-bottom:12px;margin-bottom:20px}.pdf-brand strong{font-size:19px;color:#0b5282}.pdf-brand small{display:block;color:#3d852b;letter-spacing:1.5px;font-weight:bold;margin-top:4px}h1{font-size:22px;color:#0b5282}h2{font-size:16px;color:#3d852b;margin:18px 0 8px;border-bottom:1px solid #c8dfc6;padding-bottom:5px;break-after:avoid}.campos{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.campo{break-inside:avoid}label{font-size:12px;color:#666}p{margin:3px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px;border:1px solid #ddd;text-align:left;overflow-wrap:anywhere}th{background:#edf5ec;color:#0b5282}tr{break-inside:avoid}thead{display:table-header-group}@media print{body{padding:0}}</style></head><body>
   <div class="pdf-brand"><img src="${LOGO_HORIZONTAL}" alt="Alivia el Dolor" width="240" style="height:auto;display:block;margin:0 0 8px"/></div><h1>${esSeguimiento(s)?"Ficha de seguimiento":"Ficha de sesión"} — ${htmlEsc(titulo)}</h1><p>Consultante: ${htmlEsc(consultante.nombre)} · Sesión #${htmlEsc(s.numero)} · ${htmlEsc(s.fecha)} · Terapeuta: ${pdfValor(s.terapeuta)}</p>${datos}${datosSeguimiento}${motivo}${experiencia}<h2>Evaluación de chakras</h2>
@@ -647,7 +652,6 @@ function Fichas() {
       <SHead>Experiencia y expectativas</SHead>
       <Field label="¿Ha recibido sanación pránica antes?"><Sel value={sActiva.experiencia} onChange={v=>upS("experiencia",v)}><option value="">Seleccionar</option>{["Sí, sesiones individuales","Sí, sesiones grupales","Sí, ambas","No, es mi primera vez"].map(o=><option key={o}>{o}</option>)}</Sel></Field>
       <Field label="¿Qué espera lograr?"><Txt value={sActiva.expectativas} onChange={v=>upS("expectativas",v)} placeholder="Resultado que le gustaría obtener" /></Field>
-      <Field label="¿Algo más que quiera compartir?"><Txt value={sActiva.otros} onChange={v=>upS("otros",v)} placeholder="Información relevante para su sanación" /></Field>
 
       </>}
       {esPsicologica(sActiva)&&<label style={{fontSize:15,display:"flex",alignItems:"flex-start",gap:8}}><input type="checkbox" checked={sActiva.consentimiento} onChange={e=>upS("consentimiento",e.target.checked)}/>La persona comprende que la sesión es complementaria y acepta este registro.</label>}
@@ -656,14 +660,13 @@ function Fichas() {
       <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} />
 
       <SHead>Mapa corporal</SHead>
-      <p style={{ fontSize:14,color:"#888",marginBottom:12 }}>Marca las zonas de trabajo en el cuerpo del consultante.</p>
+      <p style={{ fontSize:14,color:"#888",marginBottom:12 }}>Pulsa en el mapa para marcar los puntos de trabajo con una X.</p>
       <BodyMap marcas={sActiva.marcasCuerpo} onChange={v=>upS("marcasCuerpo",v)} />
       </>}
 
       <SHead>Observaciones del terapeuta</SHead>
       <div className="prana-notes">
         <Field label="Protocolo aplicado"><Inp value={sActiva.protocolo} onChange={v=>upS("protocolo",v)} placeholder={esPsicologica(sActiva)?"Protocolo utilizado":"Ej: Protocolo alivio del dolor — espalda baja"} /></Field>
-        <Field label="Zonas intervenidas"><Inp value={sActiva.zonas} onChange={v=>upS("zonas",v)} placeholder="Ej: chakra básico, plexo solar, ajna" /></Field>
         <Field label="Observaciones durante la sesión"><Txt value={sActiva.observaciones} onChange={v=>upS("observaciones",v)} placeholder="Hallazgos energéticos, reacciones, cambios perceptibles..." /></Field>
         {esPsicologica(sActiva)?<><Field label="Intensidad del malestar después de la sesión (0–10)"><EscalaEmocional label="Intensidad del malestar después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>
         <Field label="¿Cómo expresa sentirse al finalizar?"><Txt value={sActiva.estadoFinal} onChange={v=>upS("estadoFinal",v)}/></Field><Field label="Cambios percibidos por el consultante"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field><Field label="Seguimiento sugerido"><SelectOptions value={sActiva.seguimiento} onChange={v=>upS("seguimiento",v)} options={["Por acordar","Sesión complementaria","Continuar atención profesional","Derivación a profesional de salud"]}/></Field></>:<Field label="Intensidad del dolor después de la sesión (0–10)"><EscalaEmocional label="Intensidad del dolor después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>}

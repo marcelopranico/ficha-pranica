@@ -76,7 +76,7 @@ const ultimaDelTipo = (c,tipo) => (c?.sesiones||[]).filter(s=>(esPsicologica(s)?
 const resumenAnterior = s => s ? {id:s.id,numero:s.numero,fecha:s.fecha||"",motivo:esPsicologica(s)?s.motivo||"":s.ubicacion||"",intensidadPre:s.intensidadPre,intensidadPost:s.intensidadPost,protocolo:s.protocolo||"",indicaciones:s.indicaciones||""}:null;
 const escalaValida = v => v !== "" && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 10;
 const escalaTexto = v => escalaValida(v) ? String(v) : "—";
-const defaultChakra = () => ({ cong: "", activ: "", infoNegativa: "", cordones: "", tipoInfo: "", otroTipo: "" });
+const defaultChakra = () => ({ cong: "", congestionPct: "", activ: "", infoNegativa: "", cordones: "", tipoInfo: "", otroTipo: "" });
 // Expand older seven- or eleven-chakra records without changing any saved values.
 const normalizarChakras = (chakras) => {
   const anteriores = Array.isArray(chakras) ? chakras : [];
@@ -196,10 +196,7 @@ const Btn = ({ label, onClick, primary, small, danger }) => (
 );
 
 const ChakraTable = ({ chakras, onChange }) => {
-  const grupos=[
-    {field:"cong",label:"Congestión / debilidad",options:[["congestion","Congestión"],["normal","Normal"],["debilidad","Debilidad"]]},
-    {field:"activ",label:"Activación",options:[["sobreactivado","Sobreactivado"],["normal","Normal"],["inhibido","Subactivado"]]},
-  ];
+  const opcionesActivacion=[["sobreactivado","Sobreactivado"],["normal","Normal"],["inhibido","Subactivado"]];
   const set = (slot,key,val) => {
     const next=normalizarChakras(chakras);
     next[slot]={...next[slot],[key]:val};
@@ -220,11 +217,12 @@ const ChakraTable = ({ chakras, onChange }) => {
       .prana-physical-eval .prana-chakra-table select{font-size:14px!important;padding:8px 5px!important}
     }
   `}</style><table className="prana-chakra-table" style={{width:"100%",borderCollapse:"collapse",fontSize:16}}>
-    <thead><tr><th scope="col" style={{textAlign:"left"}}>Chakra</th>{grupos.map(g=><th key={g.field} scope="col" style={{textAlign:"left"}}>{g.label}</th>)}</tr></thead>
-    <tbody>{CHAKRAS.map(ch=><tr key={ch.slot}>
+    <thead><tr><th scope="col" style={{textAlign:"left"}}>Chakra</th><th scope="col" style={{textAlign:"left"}}>% de congestión</th><th scope="col" style={{textAlign:"left"}}>Activación</th></tr></thead>
+    <tbody>{CHAKRAS.map(ch=>{const a=chakras[ch.slot]||defaultChakra();const color=PILL_COLORS[a.activ];return <tr key={ch.slot}>
       <td><span style={{fontWeight:650}}>{ch.name}</span><br/><span style={{fontSize:13,color:"#657a82"}}>{ch.loc}</span></td>
-      {grupos.map(g=>{const val=chakras[ch.slot]?.[g.field]||"";const color=PILL_COLORS[val];return <td key={g.field} data-label={g.label}><select aria-label={ch.name+": "+g.label} value={val} onChange={e=>set(ch.slot,g.field,e.target.value)} style={{...S.input,padding:"9px 8px",fontSize:15,background:color?.bg||"#fff",color:color?.color||"#183f53"}}><option value="">Sin evaluar</option>{g.options.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td>})}
-    </tr>)}</tbody>
+      <td data-label="% de congestión"><input aria-label={ch.name+": % de congestión"} type="number" min="0" max="100" step="1" inputMode="numeric" placeholder="0–100" value={a.congestionPct??""} onChange={e=>{const v=e.target.value;if(v===""||(Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=100))set(ch.slot,"congestionPct",v)}} style={{...S.input,padding:"9px 8px",fontSize:15}}/>{(a.congestionPct===""||a.congestionPct==null)&&a.cong&&<small style={{display:"block",marginTop:4,color:"#657a82"}}>Registro anterior: {a.cong}</small>}</td>
+      <td data-label="Activación"><select aria-label={ch.name+": Activación"} value={a.activ||""} onChange={e=>set(ch.slot,"activ",e.target.value)} style={{...S.input,padding:"9px 8px",fontSize:15,background:color?.bg||"#fff",color:color?.color||"#183f53"}}><option value="">Sin evaluar</option>{opcionesActivacion.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td>
+    </tr>})}</tbody>
   </table></div>;
 };
 const SelectOptions = ({ value, onChange, options, label }) => (
@@ -418,8 +416,8 @@ const exportarPDF = (consultante, sesion) => {
       +pdfGrupo("Antecedentes",[["Apoyo psicológico o psiquiátrico",s.apoyoProfesional],["Diagnóstico informado",s.diagnostico],["Medicamentos o tratamientos",s.medicamentos],["Observaciones / derivación",s.derivacion]])
     : pdfGrupo("El dolor",[["Ubicación",s.ubicacion],["Duración",s.tiempo],["Tipo",s.tipo],["Intensidad pre (0–10)",escalaTexto(s.intensidadPre)],["Empeora",s.empeora],["Alivia",s.alivia]])
       +pdfGrupo("Antecedentes",[["Diagnóstico médico",s.diagnostico],["Medicamentos",s.medicamentos],["Tratamientos",s.tratamientos]]);
-  const columnas=psic?["Chakra","% info negativa","Cordones","Tipo","Activación"]:["Chakra","Congestión / debilidad","Activación"];
-  const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,activacionTexto(a.activ)]:[ch.name,a.cong,activacionTexto(a.activ)];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
+  const columnas=psic?["Chakra","% info negativa","Cordones","Tipo","Activación"]:["Chakra","% de congestión","Activación"];
+  const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,activacionTexto(a.activ)]:[ch.name,a.congestionPct!==""&&a.congestionPct!=null?a.congestionPct+"%":a.cong?"Registro anterior: "+a.cong:"",activacionTexto(a.activ)];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
   const experiencia=esSeguimiento(s)?pdfGrupo("Objetivo de esta sesión",[["Objetivo",s.expectativas],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]):pdfGrupo("Experiencia y expectativas",[["Experiencia",s.experiencia],["Expectativas",s.expectativas],...(s.otros?[["Información adicional (registro anterior)",s.otros]]:[]),...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]);
   const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],...(s.zonas?[["Zonas intervenidas (registro anterior)",s.zonas]]:[]),["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:esSeguimiento(s)?[["Cambios percibidos al finalizar",s.cambiosPercibidos]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
   const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha · ${htmlEsc(consultante.nombre)}</title>

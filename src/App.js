@@ -111,7 +111,7 @@ const defaultSesion = (tipoFicha = "fisica") => ({
   ubicacion: "",
   tiempo: "",
   tipo: "",
-  intensidadPre: tipoFicha === "psicologica" ? "" : 5,
+  intensidadPre: "",
   empeora: "",
   alivia: "",
   diagnostico: "",
@@ -125,7 +125,7 @@ const defaultSesion = (tipoFicha = "fisica") => ({
   protocolo: "",
   zonas: "",
   observaciones: "",
-  intensidadPost: tipoFicha === "psicologica" ? "" : 3,
+  intensidadPost: "",
   proximaSesion: "",
   indicaciones: "",
 });
@@ -186,10 +186,6 @@ const Sel = ({ value, onChange, children }) => (
 );
 const Row2 = ({ children }) => <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))", gap:12 }}>{children}</div>;
 const SHead = ({ children }) => <div className="prana-section-head" style={S.sectionHead}>{children}</div>;
-const Pill = ({ label, type }) => (
-  <span style={{ display:"inline-block", fontSize:13, padding:"2px 8px", borderRadius:20, fontWeight:500, marginLeft:4,
-    background:PILL_COLORS[type]?.bg, color:PILL_COLORS[type]?.color }}>{label}</span>
-);
 const Btn = ({ label, onClick, primary, small, danger }) => (
   <button onClick={onClick} style={{
     padding: small ? "9px 15px" : "12px 19px", fontSize: small ? 14 : 16, fontWeight:650,
@@ -199,49 +195,38 @@ const Btn = ({ label, onClick, primary, small, danger }) => (
   }}>{label}</button>
 );
 
-const Scale = ({ value, onChange, min=0, max=10 }) => (
-  <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-    <span style={{ fontSize:13, color:"#888" }}>{min}</span>
-    <input type="range" min={min} max={max} step={1} value={value} onChange={e=>onChange(Number(e.target.value))} style={{ flex:1 }} />
-    <span style={{ fontSize:13, color:"#888" }}>{max}</span>
-    <span style={{ fontSize:18, fontWeight:500, minWidth:24, textAlign:"center" }}>{value}</span>
-  </div>
-);
-
-const ChakraTable = ({ chakras, onChange, mode }) => {
-  const opts = mode===1
-    ? [{ v:"congestion",l:"Congestión" },{ v:"normal",l:"Normal" },{ v:"debilidad",l:"Debilidad" }]
-    : [{ v:"sobreactivado",l:"Sobreactivado" },{ v:"normal",l:"Normal" },{ v:"inhibido",l:"Inhibido" }];
-  const f = mode===1 ? "cong" : "activ";
-  return (
-    <table className="prana-chakra-table" style={{ width:"100%", borderCollapse:"collapse", fontSize:16 }}>
-      <thead>
-        <tr>
-          <th style={{ textAlign:"left", padding:"6px 8px", fontSize:13, color:"#888", borderBottom:"0.5px solid #ddd", width:"32%" }}>Chakra</th>
-          {opts.map(o=><th key={o.v} style={{ textAlign:"center", padding:"6px 8px", fontSize:13, color:"#888", borderBottom:"0.5px solid #ddd" }}>{o.l}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {CHAKRAS.map(ch=>(
-          <tr key={ch.slot}>
-            <td style={{ padding:"8px", borderBottom:"0.5px solid #eee" }}>
-              <span style={{ fontWeight:500 }}>{ch.name}</span><br/>
-              <span style={{ fontSize:13, color:"#888" }}>{ch.loc}</span>
-            </td>
-            {opts.map(o=>(
-              <td key={o.v} style={{ textAlign:"center", padding:"8px", borderBottom:"0.5px solid #eee" }}>
-                <input type="radio" name={`m${mode}_c${ch.slot}`}
-                  checked={chakras[ch.slot]?.[f]===o.v}
-                  onChange={()=>{ const a=normalizarChakras(chakras); a[ch.slot]={...a[ch.slot],[f]:o.v}; onChange(a); }} />
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+const ChakraTable = ({ chakras, onChange }) => {
+  const grupos=[
+    {field:"cong",label:"Congestión / debilidad",options:[["congestion","Congestión"],["normal","Normal"],["debilidad","Debilidad"]]},
+    {field:"activ",label:"Activación",options:[["sobreactivado","Sobreactivado"],["normal","Normal"],["inhibido","Inhibido"]]},
+  ];
+  const set = (slot,key,val) => {
+    const next=normalizarChakras(chakras);
+    next[slot]={...next[slot],[key]:val};
+    onChange(next);
+  };
+  return <div className="prana-physical-eval"><style>{`
+    .prana-physical-eval .prana-chakra-table{table-layout:fixed}
+    .prana-physical-eval .prana-chakra-table th:first-child{width:34%}
+    .prana-physical-eval .prana-chakra-table th:not(:first-child){width:33%}
+    @media(max-width:580px){
+      .prana-physical-eval .prana-chakra-table{display:block;border:0!important;overflow:visible!important}
+      .prana-physical-eval .prana-chakra-table thead{display:none}
+      .prana-physical-eval .prana-chakra-table tbody{display:block}
+      .prana-physical-eval .prana-chakra-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px;margin-bottom:10px;border:1px solid #d1e1de;border-radius:10px;background:#fff}
+      .prana-physical-eval .prana-chakra-table tbody td{width:auto!important;display:block;border:0!important;padding:0!important;min-width:0}
+      .prana-physical-eval .prana-chakra-table td:first-child{grid-column:1/-1}
+      .prana-physical-eval .prana-chakra-table td[data-label]:before{content:attr(data-label);display:block;font-size:12px;line-height:1.3;margin-bottom:5px;color:#476975;font-weight:650}
+      .prana-physical-eval .prana-chakra-table select{font-size:14px!important;padding:8px 5px!important}
+    }
+  `}</style><table className="prana-chakra-table" style={{width:"100%",borderCollapse:"collapse",fontSize:16}}>
+    <thead><tr><th scope="col" style={{textAlign:"left"}}>Chakra</th>{grupos.map(g=><th key={g.field} scope="col" style={{textAlign:"left"}}>{g.label}</th>)}</tr></thead>
+    <tbody>{CHAKRAS.map(ch=><tr key={ch.slot}>
+      <td><span style={{fontWeight:650}}>{ch.name}</span><br/><span style={{fontSize:13,color:"#657a82"}}>{ch.loc}</span></td>
+      {grupos.map(g=>{const val=chakras[ch.slot]?.[g.field]||"";const color=PILL_COLORS[val];return <td key={g.field} data-label={g.label}><select aria-label={ch.name+": "+g.label} value={val} onChange={e=>set(ch.slot,g.field,e.target.value)} style={{...S.input,padding:"9px 8px",fontSize:15,background:color?.bg||"#fff",color:color?.color||"#183f53"}}><option value="">Sin evaluar</option>{g.options.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></td>})}
+    </tr>)}</tbody>
+  </table></div>;
 };
-
 const SelectOptions = ({ value, onChange, options, label }) => (
   <select aria-label={label} value={value ?? ""} onChange={e=>onChange(e.target.value)} style={S.input}>
     <option value="">Seleccionar</option>{options.map(o=><option key={o} value={o}>{o}</option>)}
@@ -642,7 +627,7 @@ function Fichas() {
         <Field label="¿Hace cuánto tiempo?"><Sel value={sActiva.tiempo} onChange={v=>upS("tiempo",v)}><option value="">Seleccionar</option>{["Menos de 1 mes","1 a 3 meses","3 a 6 meses","6 meses a 1 año","Más de 1 año","Más de 5 años"].map(o=><option key={o}>{o}</option>)}</Sel></Field>
         <Field label="¿Cómo es el dolor?"><Sel value={sActiva.tipo} onChange={v=>upS("tipo",v)}><option value="">Seleccionar</option>{["Continuo (siempre presente)","Intermitente (va y viene)","Solo en ciertas posiciones","Solo con movimiento"].map(o=><option key={o}>{o}</option>)}</Sel></Field>
       </Row2>
-      <Field label="Intensidad actual del dolor"><Scale value={sActiva.intensidadPre} onChange={v=>upS("intensidadPre",v)} min={1} /></Field>
+      <Field label="Intensidad del dolor antes de la sesión (0–10)"><EscalaEmocional label="Intensidad del dolor antes de la sesión" value={sActiva.intensidadPre} onChange={v=>upS("intensidadPre",v)} /></Field>
       <Row2><Field label="¿Qué empeora el dolor?" hint="Ej: frío, estrés"><Inp value={sActiva.empeora} onChange={v=>upS("empeora",v)} /></Field><Field label="¿Qué alivia el dolor?" hint="Ej: calor, descanso"><Inp value={sActiva.alivia} onChange={v=>upS("alivia",v)} /></Field></Row2>
 
       <SHead>Antecedentes</SHead>
@@ -667,11 +652,8 @@ function Fichas() {
       </>}
       {esPsicologica(sActiva)&&<label style={{fontSize:15,display:"flex",alignItems:"flex-start",gap:8}}><input type="checkbox" checked={sActiva.consentimiento} onChange={e=>upS("consentimiento",e.target.checked)}/>La persona comprende que la sesión es complementaria y acepta este registro.</label>}
       {esPsicologica(sActiva)?<><SHead>Evaluación de chakras</SHead><ChakraEmocional chakras={sActiva.chakras} onChange={v=>upS("chakras",v)}/></>:<>
-      <SHead>Evaluación de chakras — congestión / debilidad<Pill label="Congestión" type="congestion" /><Pill label="Normal" type="normal" /><Pill label="Debilidad" type="debilidad" /></SHead>
-      <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} mode={1} />
-
-      <SHead>Evaluación de chakras — activación<Pill label="Sobreactivado" type="sobreactivado" /><Pill label="Normal" type="normal" /><Pill label="Inhibido" type="inhibido" /></SHead>
-      <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} mode={2} />
+      <SHead>Evaluación de chakras</SHead>
+      <ChakraTable chakras={sActiva.chakras} onChange={v=>upS("chakras",v)} />
 
       <SHead>Mapa corporal</SHead>
       <p style={{ fontSize:14,color:"#888",marginBottom:12 }}>Marca las zonas de trabajo en el cuerpo del consultante.</p>
@@ -684,7 +666,7 @@ function Fichas() {
         <Field label="Zonas intervenidas"><Inp value={sActiva.zonas} onChange={v=>upS("zonas",v)} placeholder="Ej: chakra básico, plexo solar, ajna" /></Field>
         <Field label="Observaciones durante la sesión"><Txt value={sActiva.observaciones} onChange={v=>upS("observaciones",v)} placeholder="Hallazgos energéticos, reacciones, cambios perceptibles..." /></Field>
         {esPsicologica(sActiva)?<><Field label="Intensidad del malestar después de la sesión (0–10)"><EscalaEmocional label="Intensidad del malestar después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>
-        <Field label="¿Cómo expresa sentirse al finalizar?"><Txt value={sActiva.estadoFinal} onChange={v=>upS("estadoFinal",v)}/></Field><Field label="Cambios percibidos por el consultante"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field><Field label="Seguimiento sugerido"><SelectOptions value={sActiva.seguimiento} onChange={v=>upS("seguimiento",v)} options={["Por acordar","Sesión complementaria","Continuar atención profesional","Derivación a profesional de salud"]}/></Field></>:<Field label="Intensidad del dolor post-sesión">{esSeguimiento(sActiva)?<EscalaEmocional label="Intensidad del dolor después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/>:<Scale value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)} />}</Field>}
+        <Field label="¿Cómo expresa sentirse al finalizar?"><Txt value={sActiva.estadoFinal} onChange={v=>upS("estadoFinal",v)}/></Field><Field label="Cambios percibidos por el consultante"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field><Field label="Seguimiento sugerido"><SelectOptions value={sActiva.seguimiento} onChange={v=>upS("seguimiento",v)} options={["Por acordar","Sesión complementaria","Continuar atención profesional","Derivación a profesional de salud"]}/></Field></>:<Field label="Intensidad del dolor después de la sesión (0–10)"><EscalaEmocional label="Intensidad del dolor después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>}
         {!esPsicologica(sActiva)&&esSeguimiento(sActiva)&&<Field label="Cambios percibidos al finalizar la sesión"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field>}
         <Row2><Field label="Próxima sesión recomendada"><Inp value={sActiva.proximaSesion} onChange={v=>upS("proximaSesion",v)} placeholder="Ej: en 3 días" /></Field><Field label="Indicaciones para el consultante"><Inp value={sActiva.indicaciones} onChange={v=>upS("indicaciones",v)} placeholder="Reposo, hidratación, etc." /></Field></Row2>
       </div>

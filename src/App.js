@@ -126,6 +126,7 @@ const defaultSesion = (tipoFicha = "fisica") => ({
   zonas: "",
   observaciones: "",
   intensidadPost: "",
+  intensidadDiaSiguiente: "",
   proximaSesion: "",
   indicaciones: "",
 });
@@ -392,6 +393,66 @@ const Evolucion = ({ sesiones, etiqueta = "Dolor" }) => {
 };
 
 const activacionTexto = v => v==="inhibido"||v==="subactivado"?"Subactivado":v;
+const resumenWhatsApp = (consultante, sesion) => {
+  const s=normalizarSesion(sesion), psic=esPsicologica(s);
+  const texto = v => String(v??"").trim();
+  const motivo=texto(s.motivo)||texto(s.ubicacion)||s.malestares.map(x=>x==="Otro (especificar)"?texto(s.otroMalestar)||x:x).filter(Boolean).join(", ")||"No registrado";
+  const escala=(v,pendiente)=>escalaValida(v)?String(v)+"/10":pendiente;
+  const pct=v=>v!==""&&v!=null&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100?String(v)+"%":"Sin evaluar";
+  const chakras=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];return "• "+ch.name+": "+pct(psic?a.infoNegativa:a.congestionPct);}).join("\n");
+  const nombre=texto(consultante.nombre).split(/\s+/)[0]||"";
+  return [
+    "*Alivia el Dolor*",
+    "*Resumen de tu sesión de Sanación Pránica*",
+    nombre?"Hola, "+nombre+". Te comparto el registro de tu sesión del "+(texto(s.fecha)||"día de hoy")+".":"Te comparto el registro de tu sesión.",
+    "*Motivo de consulta:* "+motivo,
+    "*Molestia antes de la sesión:* "+escala(s.intensidadPre,"Sin evaluar"),
+    "*Molestia al día siguiente:* "+escala(s.intensidadDiaSiguiente,"Pendiente de informar"),
+    psic?"*Evaluación pránica inicial — % de información negativa por chakra:*":"*Evaluación pránica inicial — % de congestión por chakra:*",
+    chakras,
+    "*Observaciones:* "+(texto(s.observaciones)||"Sin observaciones registradas"),
+    "*Sugerencias:* "+(texto(s.indicaciones)||"Sin sugerencias registradas"),
+    "Los porcentajes corresponden al registro de la práctica complementaria, no a mediciones o diagnósticos clínicos.",
+    "Gracias por tu confianza."
+  ].join("\n\n");
+};
+
+const ResumenWhatsApp = ({consultante,sesion}) => {
+  const [abierto,setAbierto]=useState(false);
+  const [mensaje,setMensaje]=useState("");
+  const [telefono,setTelefono]=useState(consultante.wsp||"");
+  const [estado,setEstado]=useState("");
+  const area=useRef(null);
+  const generar=()=>{setMensaje(resumenWhatsApp(consultante,sesion));if(!abierto)setTelefono(consultante.wsp||"");setEstado("");setAbierto(true);};
+  const copiar=async()=>{
+    if(!mensaje.trim())return;
+    try {await navigator.clipboard.writeText(mensaje);setEstado("Resumen copiado. Pégalo en el chat de WhatsApp y verifica el destinatario antes de enviar.");}
+    catch {area.current?.focus();area.current?.select();setEstado("Seleccioné el texto. Usa copiar (⌘/Ctrl + C) y pégalo en WhatsApp.");}
+  };
+  const numero=telefono.trim().replace(/[\s().-]/g,"");
+  const valido=/^\+[1-9]\d{7,14}$/.test(numero);
+  return <section style={{marginTop:28,border:"1px solid #c6dfd0",borderRadius:12,padding:16,background:"#f3f9f4"}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+      <div><strong style={{fontSize:18,color:"#0b4f7e"}}>Resumen para WhatsApp</strong><p style={{fontSize:14,color:"#536c76",margin:"4px 0"}}>Revisa y edita el mensaje antes de enviarlo al consultante.</p></div>
+      <Btn label={abierto?"Regenerar resumen":"Generar resumen"} onClick={generar} primary/>
+    </div>
+    {abierto&&<div style={{marginTop:14}}>
+      <label htmlFor="resumen-wsp-texto" style={S.label}>Mensaje editable</label>
+      <textarea id="resumen-wsp-texto" ref={area} value={mensaje} onChange={e=>{setMensaje(e.target.value);setEstado("");}} style={{...S.input,minHeight:260,resize:"vertical",lineHeight:1.6}}/>
+      <p style={{fontSize:13,color:"#536c76"}}>Revisa que el texto no incluya observaciones privadas y que el consultante haya aceptado recibirlo por WhatsApp. El mensaje no se envía automáticamente.</p>
+      <label htmlFor="resumen-wsp-numero" style={S.label}>WhatsApp del consultante (opcional)</label>
+      <input id="resumen-wsp-numero" type="tel" value={telefono} onChange={e=>setTelefono(e.target.value)} placeholder="+56 9 1234 5678" style={S.input}/>
+      {telefono&&!valido&&<p style={{fontSize:13,color:"#993c1d"}}>Ingresa el número completo con código de país y signo +.</p>}
+      <div style={{display:"flex",flexWrap:"wrap",gap:9,marginTop:12}}>
+        <Btn label="Copiar resumen" onClick={copiar} primary/>
+        <button type="button" disabled={!valido} onClick={()=>window.open("https://wa.me/"+numero.slice(1),"_blank","noopener,noreferrer")} style={{...S.input,width:"auto",cursor:valido?"pointer":"not-allowed",fontWeight:650,color:valido?"#0b4f7e":"#87969c",background:"#fff"}}>Abrir chat de WhatsApp</button>
+        <Btn label="Cerrar resumen" onClick={()=>{setAbierto(false);setEstado("");}}/>
+      </div>
+      {estado&&<p role="status" style={{fontSize:14,color:"#356b41"}}>{estado}</p>}
+    </div>}
+  </section>;
+};
+
 const htmlEsc = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const pdfValor = v => htmlEsc(Array.isArray(v)?v.join(", "):v === true?"Sí":v === false?"No":v === "" || v == null?"—":v);
 const pdfCampo = (k,v) => `<div class="campo"><label>${htmlEsc(k)}</label><p>${pdfValor(v)}</p></div>`;
@@ -419,7 +480,7 @@ const exportarPDF = (consultante, sesion) => {
   const columnas=psic?["Chakra","% info negativa","Cordones","Tipo","Activación"]:["Chakra","% de congestión","Activación"];
   const chakraRows=CHAKRAS.map(ch=>{const a=s.chakras[ch.slot];const campos=psic?[ch.name,a.infoNegativa===""?"":a.infoNegativa+"%",a.cordones,a.tipoInfo==="Otro (especificar)"?a.otroTipo:a.tipoInfo,activacionTexto(a.activ)]:[ch.name,a.congestionPct!==""&&a.congestionPct!=null?a.congestionPct+"%":a.cong?"Registro anterior: "+a.cong:"",activacionTexto(a.activ)];return "<tr>"+campos.map(v=>"<td>"+pdfValor(v)+"</td>").join("")+"</tr>"}).join("");
   const experiencia=esSeguimiento(s)?pdfGrupo("Objetivo de esta sesión",[["Objetivo",s.expectativas],...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]):pdfGrupo("Experiencia y expectativas",[["Experiencia",s.experiencia],["Expectativas",s.expectativas],...(s.otros?[["Información adicional (registro anterior)",s.otros]]:[]),...(psic?[["Consentimiento informado de este registro",s.consentimiento]]:[])]);
-  const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],...(s.zonas?[["Zonas intervenidas (registro anterior)",s.zonas]]:[]),["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:esSeguimiento(s)?[["Cambios percibidos al finalizar",s.cambiosPercibidos]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
+  const observaciones=pdfGrupo("Observaciones del terapeuta",[["Protocolo",s.protocolo],...(s.zonas?[["Zonas intervenidas (registro anterior)",s.zonas]]:[]),["Observaciones",s.observaciones],["Intensidad post (0–10)",escalaTexto(s.intensidadPost)],["Molestia al día siguiente (0–10)",escalaValida(s.intensidadDiaSiguiente)?escalaTexto(s.intensidadDiaSiguiente):"Pendiente de informar"],...(psic?[["Cómo se siente al finalizar",s.estadoFinal],["Cambios percibidos",s.cambiosPercibidos],["Seguimiento sugerido",s.seguimiento]]:esSeguimiento(s)?[["Cambios percibidos al finalizar",s.cambiosPercibidos]]:[]),["Próxima sesión",s.proximaSesion],["Indicaciones y acuerdos",s.indicaciones]]);
   const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha · ${htmlEsc(consultante.nombre)}</title>
   <style>body{font:14px Arial,sans-serif;color:#203c4b;padding:18px;max-width:800px;margin:auto}.pdf-brand{border-bottom:3px solid #408c32;padding-bottom:12px;margin-bottom:20px}.pdf-brand strong{font-size:19px;color:#0b5282}.pdf-brand small{display:block;color:#3d852b;letter-spacing:1.5px;font-weight:bold;margin-top:4px}h1{font-size:22px;color:#0b5282}h2{font-size:16px;color:#3d852b;margin:18px 0 8px;border-bottom:1px solid #c8dfc6;padding-bottom:5px;break-after:avoid}.campos{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.campo{break-inside:avoid}label{font-size:12px;color:#666}p{margin:3px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px;border:1px solid #ddd;text-align:left;overflow-wrap:anywhere}th{background:#edf5ec;color:#0b5282}tr{break-inside:avoid}thead{display:table-header-group}@media print{body{padding:0}}</style></head><body>
   <div class="pdf-brand"><img src="${LOGO_HORIZONTAL}" alt="Alivia el Dolor" width="240" style="height:auto;display:block;margin:0 0 8px"/></div><h1>${esSeguimiento(s)?"Ficha de seguimiento":"Ficha de sesión"} — ${htmlEsc(titulo)}</h1><p>Consultante: ${htmlEsc(consultante.nombre)} · Sesión #${htmlEsc(s.numero)} · ${htmlEsc(s.fecha)} · Terapeuta: ${pdfValor(s.terapeuta)}</p>${datos}${datosSeguimiento}${motivo}${experiencia}<h2>Evaluación de chakras</h2>
@@ -669,12 +730,14 @@ function Fichas() {
         {esPsicologica(sActiva)?<><Field label="Intensidad del malestar después de la sesión (0–10)"><EscalaEmocional label="Intensidad del malestar después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>
         <Field label="¿Cómo expresa sentirse al finalizar?"><Txt value={sActiva.estadoFinal} onChange={v=>upS("estadoFinal",v)}/></Field><Field label="Cambios percibidos por el consultante"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field><Field label="Seguimiento sugerido"><SelectOptions value={sActiva.seguimiento} onChange={v=>upS("seguimiento",v)} options={["Por acordar","Sesión complementaria","Continuar atención profesional","Derivación a profesional de salud"]}/></Field></>:<Field label="Intensidad del dolor después de la sesión (0–10)"><EscalaEmocional label="Intensidad del dolor después de la sesión" value={sActiva.intensidadPost} onChange={v=>upS("intensidadPost",v)}/></Field>}
         {!esPsicologica(sActiva)&&esSeguimiento(sActiva)&&<Field label="Cambios percibidos al finalizar la sesión"><Txt value={sActiva.cambiosPercibidos} onChange={v=>upS("cambiosPercibidos",v)}/></Field>}
+        <Field label="Molestia al día siguiente (0–10)" hint="Completa este valor cuando el consultante te informe cómo se siente. Puedes guardarlo al reabrir esta ficha."><EscalaEmocional label="Molestia al día siguiente" value={sActiva.intensidadDiaSiguiente} onChange={v=>upS("intensidadDiaSiguiente",v)}/></Field>
         <Row2><Field label="Próxima sesión recomendada"><Inp value={sActiva.proximaSesion} onChange={v=>upS("proximaSesion",v)} placeholder="Ej: en 3 días" /></Field><Field label="Indicaciones para el consultante"><Inp value={sActiva.indicaciones} onChange={v=>upS("indicaciones",v)} placeholder="Reposo, hidratación, etc." /></Field></Row2>
       </div>
 
       {esPsicologica(sActiva)&&<p style={{fontSize:13,color:"#666"}}>Si aparece una situación que requiere atención urgente, priorizar el acceso a servicios de salud y apoyo profesional.</p>}
       {storageError&&<p role="alert" style={{color:"#993C1D"}}>{storageError}</p>}
-      <div style={{ display:"flex",justifyContent:"flex-end",gap:10,marginTop:24 }}>
+      <ResumenWhatsApp key={sActiva.id} consultante={cActivo} sesion={sActiva}/>
+      <div style={{ display:"flex",justifyContent:"flex-end",gap:10,marginTop:24,flexWrap:"wrap" }}>
         <Btn label="Exportar PDF" onClick={()=>exportarPDF(cActivo,sActiva)} />
         <button onClick={guardar} style={{ padding:"10px 28px",fontSize:16,fontWeight:700,borderRadius:8,cursor:"pointer",border:"none",background:guardado?"#237d6d":"#3d852b",color:"#fff",transition:"background .3s" }}>{guardado?"✓ Guardado":"Guardar ficha"}</button>
       </div>
